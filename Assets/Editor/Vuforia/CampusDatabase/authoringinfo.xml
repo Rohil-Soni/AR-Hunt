@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QCARInfo>
+<TargetSet version="27.0" toolVersion="11.4.4">
+<ModelTarget name="Nehru" targetId="12138d9fea574651ace400b3ae2a4441" version="14.0" toolVersion="11.4.4" bbox="-0.182817 0 -0.160224 0.182817 0.985153 0.160224" upVector="0 1 0" previewImage="12138d9fea574651ace400b3ae2a4441_preview.jpg"/>
+
+</TargetSet>
+
+<Assembly name="Nehrus_assembly" assemblyId="1bec849e501a4cb08062e12fb7639747">
+<Part name="Nehru" translation="0 0 0" rotation="AD: 0 0 1 0"/>
+<EntryPoint name="StandardView" translation="0 0 1.5" rotation="AD: 1 0 0 180" image="" trained="no">
+
+</EntryPoint>
+
+</Assembly>
+
+</QCARInfo>

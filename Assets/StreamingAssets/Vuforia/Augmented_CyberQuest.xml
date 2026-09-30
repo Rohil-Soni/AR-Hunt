@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QCARConfig>
+  <Tracking>
+    <ImageTarget name="Delhi_3" size="0.500000 0.282031" />
+    <ImageTarget name="Delhi_4" size="0.500000 0.666667" />
+    <ImageTarget name="Delhi_2" size="0.500000 0.886427" />
+    <ImageTarget name="Delhi_1" size="0.500000 0.282031" />
+    <ImageTarget name="Cafe_5" size="0.500000 0.282031" />
+    <ImageTarget name="Cafe_4" size="0.500000 0.282031" />
+    <ImageTarget name="Cafe_2" size="0.500000 0.282031" />
+    <ImageTarget name="Cafe_3" size="0.500000 0.282031" />
+    <ImageTarget name="Cafe_1" size="0.500000 0.666667" />
+    <ImageTarget name="Fountain_3" size="0.500000 0.309710" />
+    <ImageTarget name="Fountain_2" size="0.500000 0.333333" />
+    <ImageTarget name="Fountain_1" size="0.500000 0.333333" />
+    <ImageTarget name="CDC_5" size="0.500000 0.333333" />
+    <ImageTarget name="CDC_4" size="0.500000 0.333333" />
+    <ImageTarget name="CDC_3" size="0.500000 0.333333" />
+    <ImageTarget name="CDC_2" size="0.500000 0.333333" />
+    <ImageTarget name="CDC_1" size="0.500000 0.333333" />
+    <ImageTarget name="Acdemic_5" size="0.500000 0.333333" />
+    <ImageTarget name="Acdemic_4" size="0.500000 0.333333" />
+    <ImageTarget name="Acdemic_3" size="0.500000 0.333333" />
+    <ImageTarget name="Acdemic_2" size="0.500000 0.333333" />
+    <ImageTarget name="Chota_mandir_5" size="0.500000 0.333333" />
+    <ImageTarget name="Chota_mandir_4" size="0.500000 0.333333" />
+    <ImageTarget name="Chota_madir_3" size="0.500000 0.333333" />
+    <ImageTarget name="Chota_mandir_2" size="0.500000 0.333333" />
+    <ImageTarget name="Chota_mandir_1" size="0.500000 0.333333" />
+    <ImageTarget name="Nehru_4" size="0.500000 0.333333" />
+    <ImageTarget name="Nehru_3" size="0.500000 0.333333" />
+    <ImageTarget name="Nehru_2" size="0.500000 0.333333" />
+    <ImageTarget name="Acdemic_1" size="1.000000 0.564062" />
+  </Tracking>
+</QCARConfig>
