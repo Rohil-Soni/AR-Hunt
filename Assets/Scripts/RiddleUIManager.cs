@@ -110,5 +110,11 @@ public class RiddleUIManager : MonoBehaviour
     public void ClosePopup()
     {
         if (popupPanel != null) popupPanel.SetActive(false);
+
+        // Reset feedback text so it's fresh for the next scan
+        if (feedbackText != null)
+        {
+            feedbackText.text = "";
+        }
     }
 }

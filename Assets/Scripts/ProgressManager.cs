@@ -143,8 +143,14 @@ public class ProgressManager : MonoBehaviour
         riddlesSolvedInCurrentZone += 1;
         UpdateFakeLeaderboard();
 
-        // Check if 5 riddles are solved
-        if (riddlesSolvedInCurrentZone >= 5)
+        // 1. Get exact number of targets for this location from ARGameManager
+        int totalObjectsInZone = ARGameManager.Instance.ActiveRiddleCount;
+        
+        // Failsafe in case ARGameManager hasn't loaded targets yet
+        if (totalObjectsInZone == 0) totalObjectsInZone = 5; 
+
+        // 2. Check if all normal targets are scanned
+        if (riddlesSolvedInCurrentZone >= totalObjectsInZone)
         {
             TriggerMasterRiddle();
         }
@@ -152,7 +158,22 @@ public class ProgressManager : MonoBehaviour
 
     private void TriggerMasterRiddle()
     {
+        // 1. Show the Master Riddle Panel
         if (masterRiddlePanel != null) masterRiddlePanel.SetActive(true);
+
+        // 2. Tell the LocationRiddleManager to load the text for the current zone!
+        string currentZone = ARGameManager.Instance.currentActiveZone;
+        LocationRiddleManager riddleManager = FindObjectOfType<LocationRiddleManager>();
+
+        if (riddleManager != null)
+        {
+            riddleManager.LoadRiddleForLocation(currentZone);
+            Debug.Log("🎯 Master Riddle triggered for zone: " + currentZone);
+        }
+        else
+        {
+            Debug.LogError("❌ LocationRiddleManager is missing from the scene!");
+        }
     }
 
     public void OnMasterRiddleSolved()

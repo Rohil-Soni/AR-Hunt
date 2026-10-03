@@ -31,6 +31,8 @@ public class ARGameManager : MonoBehaviour
     
     private Dictionary<string, RiddleData> activeRiddleLookup = new Dictionary<string, RiddleData>();
 
+    public int ActiveRiddleCount => activeRiddleLookup.Count;
+
     void Awake()
     {
         if (Instance == null) 
