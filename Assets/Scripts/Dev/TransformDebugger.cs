@@ -16,6 +16,9 @@ public class TransformDebugger : MonoBehaviour
     public Text textY;
     public Text textZ;
 
+    // Debug tool: fields stay in every build so scene data still loads; behaviour only runs
+    // in the Editor and development builds.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     void Start()
     {
         // Set the sliders to move the object between -0.5 and +0.5 meters
@@ -44,4 +47,5 @@ public class TransformDebugger : MonoBehaviour
         textY.text = "Y Pos: " + sliderY.value.ToString("F3");
         textZ.text = "Z Pos: " + sliderZ.value.ToString("F3");
     }
+#endif
 }

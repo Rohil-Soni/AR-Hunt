@@ -11,6 +11,9 @@ public class ARStatusDebugger : MonoBehaviour
     public ModelTargetBehaviour modelTarget;
     public GameObject augmentedCube;
 
+    // Debug tool: fields stay in every build so scene data still loads; behaviour only runs
+    // in the Editor and development builds.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     private bool isTracking = false;
 
     void Start()
@@ -59,10 +62,13 @@ public class ARStatusDebugger : MonoBehaviour
             cubeState = augmentedCube.activeInHierarchy ? "<color=green>Active (Augmented)</color>" : "<color=yellow>Inactive (Hidden)</color>";
         }
 
+        string cubePos = augmentedCube != null ? augmentedCube.transform.localPosition.ToString() : "n/a";
+
         // Print real-time diagnostics to the phone screen
         statusText.text = $"<b>AR STATUS DIAGNOSTICS:</b>\n" +
                           $"Target: {trackingState}\n" +
                           $"Cube Augmentation: {cubeState}\n" +
-                          $"Cube Local Pos: {augmentedCube.transform.localPosition}";
+                          $"Cube Local Pos: {cubePos}";
     }
+#endif
 }
