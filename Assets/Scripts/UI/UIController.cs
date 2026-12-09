@@ -1,0 +1,389 @@
+using System.Collections;
+using System.Collections.Generic;
+using ARHunt.AR;
+using ARHunt.Core;
+using ARHunt.Data;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ARHunt.UI
+{
+    /// <summary>
+    /// Drives every screen from <see cref="GameState"/>: exactly the panels for the current state are
+    /// shown, and every button listener is added here in code (no Inspector button events).
+    /// The hierarchy and all references are created by AR-Hunt > Setup > Build UI.
+    /// </summary>
+    public class UIController : MonoBehaviour
+    {
+        const float CorrectAutoCloseSeconds = 2f;
+        const float TrackingDebounceSeconds = 0.5f;
+
+        public static readonly Color Gold = new Color(0.95f, 0.77f, 0.43f);
+        public static readonly Color Cream = new Color(1f, 0.95f, 0.86f);
+        public static readonly Color Good = new Color(0.47f, 0.92f, 0.47f);
+        public static readonly Color Warn = new Color(1f, 0.84f, 0.35f);
+        public static readonly Color Bad = new Color(1f, 0.5f, 0.45f);
+
+        [Header("Systems")]
+        [SerializeField] GameState gameState;
+        [SerializeField] ScanController scanController;
+        [SerializeField] TargetRegistry targetRegistry;
+
+        [Header("Screens")]
+        [SerializeField] GameObject background;
+        [SerializeField] GameObject loginScreen;
+        [SerializeField] GameObject mapScreen;
+        [SerializeField] GameObject victoryScreen;
+        [SerializeField] GameObject hud;
+        [SerializeField] GameObject dialogDim;
+        [SerializeField] GameObject riddleDialog;
+        [SerializeField] GameObject masterDialog;
+
+        [Header("Login")]
+        [SerializeField] TMP_InputField teamInput;
+        [SerializeField] Button loginButton;
+        [SerializeField] TMP_Text loginMessage;
+
+        [Header("Map")]
+        [SerializeField] TMP_Text mapTeamLine;
+        [SerializeField] TMP_Text mapNextStop;
+        [SerializeField] RectTransform zoneListContent;
+        [SerializeField] ZoneRow zoneRowTemplate;
+
+        [Header("HUD")]
+        [SerializeField] TMP_Text zoneTitle;
+        [SerializeField] TMP_Text scoreText;
+        [SerializeField] TMP_Text timerText;
+        [SerializeField] TMP_Text trackingText;
+        [SerializeField] TMP_Text hintText;
+        [SerializeField] Button scanButton;
+        [SerializeField] Button backButton;
+
+        [Header("Riddle dialog")]
+        [SerializeField] TMP_Text riddleTitle;
+        [SerializeField] TMP_Text riddleBody;
+        [SerializeField] ScrollRect riddleScroll;
+        [SerializeField] TMP_Text riddleFeedback;
+        [SerializeField] TMP_InputField riddleInput;
+        [SerializeField] Button riddleSubmit;
+        [SerializeField] Button riddleBack;
+
+        [Header("Master riddle dialog")]
+        [SerializeField] TMP_Text masterTitle;
+        [SerializeField] TMP_Text masterBody;
+        [SerializeField] ScrollRect masterScroll;
+        [SerializeField] TMP_Text masterFeedback;
+        [SerializeField] TMP_InputField masterInput;
+        [SerializeField] Button masterSubmit;
+        [SerializeField] Button masterBack;
+
+        [Header("Victory")]
+        [SerializeField] TMP_Text victoryDetails;
+
+        readonly List<ZoneRow> rows = new List<ZoneRow>();
+        Coroutine autoClose;
+        float timerRefresh;
+        bool shownInView;
+        float inViewChangedAt;
+
+        void Awake()
+        {
+            if (gameState == null) Debug.LogError("[UIController] 'gameState' is not set. Run AR-Hunt > Setup > Build UI.", this);
+            if (scanController == null) Debug.LogError("[UIController] 'scanController' is not set. Run AR-Hunt > Setup > Build UI.", this);
+            if (targetRegistry == null) Debug.LogError("[UIController] 'targetRegistry' is not set. Run AR-Hunt > Setup > Build UI.", this);
+            if (zoneRowTemplate != null) zoneRowTemplate.gameObject.SetActive(false);
+        }
+
+        void OnEnable()
+        {
+            if (gameState != null)
+            {
+                gameState.StateChanged += Refresh;
+                gameState.ProgressChanged += RefreshProgress;
+            }
+            if (scanController != null) scanController.Scanned += OnScanned;
+
+            Listen(loginButton, OnLoginClicked);
+            Listen(scanButton, () => scanController?.Scan());
+            Listen(backButton, () => gameState.BackToMap());
+            Listen(riddleSubmit, OnRiddleSubmit);
+            Listen(masterSubmit, OnMasterSubmit);
+            Listen(riddleBack, () => SetLine(riddleFeedback, "You can't go back until you solve this riddle.", Warn));
+            Listen(masterBack, () => SetLine(masterFeedback, "You can't go back until you solve the master riddle.", Warn));
+            if (teamInput != null) teamInput.onSubmit.AddListener(_ => OnLoginClicked());
+            if (riddleInput != null) riddleInput.onSubmit.AddListener(_ => OnRiddleSubmit());
+            if (masterInput != null) masterInput.onSubmit.AddListener(_ => OnMasterSubmit());
+        }
+
+        void OnDisable()
+        {
+            if (gameState != null)
+            {
+                gameState.StateChanged -= Refresh;
+                gameState.ProgressChanged -= RefreshProgress;
+            }
+            if (scanController != null) scanController.Scanned -= OnScanned;
+            foreach (var b in new[] { loginButton, scanButton, backButton, riddleSubmit, masterSubmit, riddleBack, masterBack })
+                if (b != null) b.onClick.RemoveAllListeners();
+            foreach (var f in new[] { teamInput, riddleInput, masterInput })
+                if (f != null) f.onSubmit.RemoveAllListeners();
+        }
+
+        void Update()
+        {
+            UpdateTrackingLine();
+            timerRefresh -= Time.unscaledDeltaTime;
+            if (timerRefresh > 0f || gameState == null) return;
+            timerRefresh = 0.5f;
+            SetText(timerText, FormatTime(gameState.ElapsedSeconds));
+            if (gameState.State == GameStateId.Map) RefreshTeamLine();
+        }
+
+        // ---------- state → screens ----------
+
+        void Refresh(GameStateId state)
+        {
+            if (autoClose != null) { StopCoroutine(autoClose); autoClose = null; }
+
+            bool inZone = gameState.IsInZone;
+            bool dialog = state == GameStateId.Riddle || state == GameStateId.MasterRiddle;
+
+            SetActive(background, !inZone);          // the camera feed must be visible inside a zone
+            SetActive(loginScreen, state == GameStateId.Login);
+            SetActive(mapScreen, state == GameStateId.Map);
+            SetActive(victoryScreen, state == GameStateId.Victory);
+            SetActive(hud, inZone);
+            SetActive(dialogDim, dialog);
+            SetActive(riddleDialog, state == GameStateId.Riddle);
+            SetActive(masterDialog, state == GameStateId.MasterRiddle);
+            SetActive(scanButton, state == GameStateId.Scanning);
+            SetActive(backButton, state == GameStateId.Scanning);
+            if (trackingText != null) SetActive(trackingText.transform.parent.gameObject, state == GameStateId.Scanning);
+            if (hintText != null) SetActive(hintText.transform.parent.gameObject, state == GameStateId.Scanning);
+
+            switch (state)
+            {
+                case GameStateId.Login:
+                    SetLine(loginMessage, "Enter your team name and tap Start.", Cream);
+                    break;
+                case GameStateId.Map:
+                    RefreshMap();
+                    break;
+                case GameStateId.Scanning:
+                    var zone = gameState.CurrentZone;
+                    SetText(zoneTitle, zone != null ? zone.DisplayNameOrId : "");
+                    shownInView = false;
+                    inViewChangedAt = -10f;
+                    SetLine(hintText, zone != null
+                        ? $"{gameState.Session.SolvedCountInZone(zone)} of {zone.RequiredSolveCount} solved here. Find a target and tap SCAN."
+                        : "", Cream);
+                    SetLine(trackingText, "Searching for targets...", Warn);
+                    break;
+                case GameStateId.Riddle:
+                    ShowRiddle(gameState.ActiveRiddle);
+                    break;
+                case GameStateId.MasterRiddle:
+                    ShowMaster(gameState.CurrentZone);
+                    break;
+                case GameStateId.Victory:
+                    SetText(victoryDetails,
+                        $"<b>{gameState.TeamName}</b>\n\nScore  <b>{gameState.Score}</b>\nTime  <b>{FormatTime(gameState.ElapsedSeconds)}</b>");
+                    break;
+            }
+            RefreshProgress();
+        }
+
+        void RefreshProgress()
+        {
+            if (gameState == null) return;
+            SetText(scoreText, "Score " + gameState.Score);
+            if (gameState.State == GameStateId.Map) RefreshMap();
+        }
+
+        // ---------- map ----------
+
+        void BuildRowsOnce()
+        {
+            if (rows.Count > 0 || zoneRowTemplate == null || zoneListContent == null || gameState?.Database == null) return;
+
+            var zones = new List<Zone>();
+            foreach (var z in gameState.Database.zones) if (z != null && !z.isFinal) zones.Add(z);
+            var final = gameState.Database.FinalZone;
+            if (final != null) zones.Add(final);
+
+            foreach (var z in zones)
+            {
+                var row = Instantiate(zoneRowTemplate, zoneListContent);
+                row.gameObject.SetActive(true);
+                row.name = "Row_" + z.id;
+                row.zoneId = z.id;
+                string id = z.id;
+                row.button.onClick.AddListener(() => gameState.EnterZone(id));
+                rows.Add(row);
+            }
+            if (final == null)
+            {
+                // No Final zone in the database yet: show it as "coming soon".
+                var row = Instantiate(zoneRowTemplate, zoneListContent);
+                row.gameObject.SetActive(true);
+                row.name = "Row_Final";
+                row.zoneId = "";
+                rows.Add(row);
+            }
+        }
+
+        void RefreshMap()
+        {
+            BuildRowsOnce();
+            var session = gameState.Session;
+            foreach (var row in rows)
+            {
+                bool exists = gameState.Database.TryGetZone(row.zoneId, out Zone zone) && zone.HasContent;
+                string name = zone != null ? zone.DisplayNameOrId : "Final";
+                if (!exists) { row.Set(name, "SOON", new Color(0.3f, 0.3f, 0.3f, 0.85f), false, false); continue; }
+
+                bool solved = session.IsZoneSolved(row.zoneId);
+                bool current = session.IsZoneUnlocked(row.zoneId);
+                if (solved) row.Set(name, "DONE", new Color(0.18f, 0.45f, 0.2f, 0.95f), false, false);
+                else if (current) row.Set(name, "GO", new Color(0.75f, 0.5f, 0.12f, 1f), true, true);
+                else row.Set(name, zone.isFinal ? "LAST" : "LOCKED", new Color(0.25f, 0.2f, 0.15f, 0.9f), false, false);
+            }
+
+            var next = gameState.CurrentZone;
+            SetLine(mapNextStop, next != null
+                ? $"Your next stop: <b>{next.DisplayNameOrId}</b>. Go there, then tap GO."
+                : "All zones done!", Cream);
+            RefreshTeamLine();
+        }
+
+        void RefreshTeamLine()
+        {
+            SetText(mapTeamLine, $"{gameState.TeamName}   •   Score {gameState.Score}   •   {FormatTime(gameState.ElapsedSeconds)}");
+        }
+
+        // ---------- dialogs ----------
+
+        void ShowRiddle(TargetRiddle riddle)
+        {
+            if (riddle == null) return;
+            SetText(riddleTitle, string.IsNullOrWhiteSpace(riddle.title) ? "Riddle" : riddle.title);
+            SetText(riddleBody, riddle.text);
+            if (riddleScroll != null) riddleScroll.verticalNormalizedPosition = 1f;
+            SetLine(riddleFeedback, "Type your answer and tap Submit.", Cream);
+            if (riddleInput != null) riddleInput.text = "";
+            if (riddleSubmit != null) riddleSubmit.interactable = true;
+        }
+
+        void ShowMaster(Zone zone)
+        {
+            if (zone == null) return;
+            SetText(masterTitle, "Master Riddle\n<size=70%>" + zone.DisplayNameOrId + "</size>");
+            SetText(masterBody, zone.masterRiddleText);
+            if (masterScroll != null) masterScroll.verticalNormalizedPosition = 1f;
+            SetLine(masterFeedback, "Every target here is solved! Answer this to unlock your next zone.", Warn);
+            if (masterInput != null) masterInput.text = "";
+        }
+
+        // ---------- buttons ----------
+
+        void OnLoginClicked()
+        {
+            if (gameState.State != GameStateId.Login) return;
+            string name = teamInput != null ? teamInput.text : "";
+            switch (gameState.Login(name))
+            {
+                case LoginResult.InvalidTeam:
+                    SetLine(loginMessage, string.IsNullOrWhiteSpace(name) ? "Enter your team name." : "Unknown team name. Try again.", Bad);
+                    break;
+                case LoginResult.NotReady:
+                    SetLine(loginMessage, "Loading... tap Start again.", Warn);
+                    break;
+            }
+        }
+
+        void OnScanned(ScanResult result, string target, string message)
+        {
+            if (gameState.State != GameStateId.Scanning) return;
+            if (result == ScanResult.NothingTracked && message.StartsWith("No target"))
+                message += " Hold the phone steady, 30 to 60 cm from the picture, in good light.";
+            SetLine(hintText, message, result == ScanResult.Matched ? Good : Warn);
+        }
+
+        void OnRiddleSubmit()
+        {
+            if (gameState.State != GameStateId.Riddle || (riddleSubmit != null && !riddleSubmit.interactable)) return;
+            string input = riddleInput != null ? riddleInput.text : "";
+            switch (gameState.SubmitTargetAnswer(input))
+            {
+                case TargetAnswerResult.Correct:
+                    SetLine(riddleFeedback, gameState.Session.IsMasterReady
+                        ? "Correct! That was the last one here. The master riddle is next..."
+                        : "Correct! Reward unlocked. Find the next target.", Good);
+                    if (riddleSubmit != null) riddleSubmit.interactable = false;
+                    autoClose = StartCoroutine(CloseRiddleAfter(CorrectAutoCloseSeconds));
+                    break;
+                case TargetAnswerResult.Wrong:
+                    SetLine(riddleFeedback, string.IsNullOrWhiteSpace(input) ? "Type an answer first." : "Not quite. Try again.", Bad);
+                    break;
+                case TargetAnswerResult.AlreadySolved:
+                    SetLine(riddleFeedback, "Already solved.", Warn);
+                    break;
+                default:
+                    SetLine(riddleFeedback, "This riddle isn't in your current zone.", Warn);
+                    break;
+            }
+        }
+
+        IEnumerator CloseRiddleAfter(float seconds)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            autoClose = null;
+            gameState.CloseRiddle();
+        }
+
+        void OnMasterSubmit()
+        {
+            if (gameState.State != GameStateId.MasterRiddle) return;
+            string input = masterInput != null ? masterInput.text : "";
+            if (gameState.SubmitMasterAnswer(input) == MasterAnswerResult.Wrong)
+                SetLine(masterFeedback, string.IsNullOrWhiteSpace(input) ? "Type an answer first." : "Not quite. Try again.", Bad);
+            // Correct: GameState moves on to the Map (next zone unlocked) or Victory.
+        }
+
+        /// <summary>Live line while scanning; debounced so camera jitter does not make it flicker.</summary>
+        void UpdateTrackingLine()
+        {
+            if (trackingText == null || targetRegistry == null || gameState == null || gameState.State != GameStateId.Scanning) return;
+            bool inView = targetRegistry.IsAnyTargetTracked;
+            if (inView == shownInView) { inViewChangedAt = Time.unscaledTime; return; }
+            if (Time.unscaledTime - inViewChangedAt < TrackingDebounceSeconds) return;
+
+            shownInView = inView;
+            inViewChangedAt = Time.unscaledTime;
+            if (inView) SetLine(trackingText, "Target in view: tap SCAN", Good);
+            else if (targetRegistry.IsModelTargetGuideNeeded) SetLine(trackingText, "Line up the statue with the outline", Warn);
+            else SetLine(trackingText, "Searching for targets...", Warn);
+        }
+
+        // ---------- helpers ----------
+
+        static void Listen(Button b, UnityEngine.Events.UnityAction action) { if (b != null) b.onClick.AddListener(action); }
+        static void SetActive(Component c, bool on) { if (c != null) SetActive(c.gameObject, on); }
+        static void SetActive(GameObject go, bool on) { if (go != null && go.activeSelf != on) go.SetActive(on); }
+        static void SetText(TMP_Text t, string s) { if (t != null) t.text = s ?? ""; }
+
+        static void SetLine(TMP_Text t, string s, Color c)
+        {
+            if (t == null) return;
+            t.color = c;
+            t.text = s ?? "";
+        }
+
+        public static string FormatTime(float seconds)
+        {
+            int total = Mathf.FloorToInt(seconds);
+            return $"{total / 3600:00}:{total / 60 % 60:00}:{total % 60:00}";
+        }
+    }
+}
