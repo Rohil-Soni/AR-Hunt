@@ -138,3 +138,15 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
   - The minimum Android version is still API 35 (B19, Step 4.3): phones below Android 15 can't install the APK.
 - Verified by: Edit Mode tests 30 / 30; **Run All Checks** shows only the known open items plus the `Cafe_4` / `Cafe_5` look-alike; Android development APK built in batch mode, and Vuforia's `PostProcessAndroidBuild` ran without the duplicate-key error. Not yet verified on a phone.
 - Git: issue #19, branch `step/A-game-flow`.
+
+### [Step A] Phone test result: done
+- Verified by Rohil on the phone (2026-12-09): **riddle logic works** (scan → riddle → answer → master riddle → next zone) and **map navigation works**. Issues #19 and #9 closed. #11 and #13 updated (camera off on the Map and every zone's scan still to confirm).
+- Content found while testing: Chhota Mandir master answer is empty (any answer accepted); `Chota_mandir_1` only accepts `ZKP`.
+
+### [Step B / B0] Plan for the new UI: done
+- What changed: `docs/PLAN_STEP_B.md`; issues B1 #22, B2 #23, B3 #24, B4 #25, B5 #26.
+- Rohil's requests (2026-12-09): fix text sizes (too big / too small); map labels must sit inside their buttons ("GO" inside the box); progress boxes for solved riddles; riddle text fully visible; screenshots in the app.
+- Root cause recorded: panels keep Unity's default sizes on a 1080 × 1920 canvas (riddle text box 300 × 60 px, answer field 160 × 73, Submit 160 × 53, map buttons 160 × 72), and `Button.png` / `inputfield.png` have no 9-slice borders.
+- Decisions locked in: the UI is built by a re-runnable Editor command (**AR-Hunt > Setup > Build UI**); TextMeshPro with the Cinzel font; one type scale (titles 64 / dialog titles 52 / body 40 / buttons 44 / hints 34 / captions 28); the treasure-map art, 9-sliced; order B1 → B5, one APK in `apk/` per step.
+- Open questions: B4, should the saved screenshot keep the banner? B2, a list or pins on a campus map picture (needs an image)? Rohil's attached screenshot of the wrong map button did not arrive in chat.
+- Git: issue #21, branch `step/B0-plan`, PR (squash-merged).
