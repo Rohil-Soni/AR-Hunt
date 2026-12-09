@@ -1,0 +1,20 @@
+{
+    "name": "ARHunt.Editor",
+    "rootNamespace": "ARHunt.EditorTools",
+    "references": [
+        "ARHunt",
+        "UnityEngine.UI",
+        "VuforiaScripts"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

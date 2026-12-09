@@ -5,14 +5,16 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
+using ARHunt.Data;
 using Vuforia;
 
 namespace ARHunt.EditorTools
 {
     /// <summary>
     /// AR-Hunt > Validate Targets: compares the Vuforia databases, the scene's target objects
-    /// and the riddle target ids (ARGameManager.allLocationZones in the open scene).
+    /// and the riddle target ids.
     /// The Model Target "Nehru" is the riddle id "Nehru" (locked decision, Step 1.4).
+    /// Riddles come from Assets/Data/ZoneDatabase.asset (Step A).
     /// </summary>
     public static class TargetDatabaseCheck
     {
@@ -71,37 +73,44 @@ namespace ARHunt.EditorTools
                 }
             }
 
-            // 2. Riddle target ids from the open scene.
-            var managers = UnityEngine.Object.FindObjectsByType<ARGameManager>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            if (managers.Length != 1)
+            // 2. Riddle target ids from the ZoneDatabase (aliases map database names to riddle ids).
+            var zoneDb = LoadZoneDatabase(problems);
+            if (zoneDb == null)
             {
-                problems.Add($"Expected exactly 1 ARGameManager in the open scene, found {managers.Length}.");
                 summary = "";
                 return problems;
             }
 
             var riddleIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var zone in managers[0].allLocationZones ?? new List<LocationZone>())
+            var aliasOf = new Dictionary<string, string>(StringComparer.Ordinal); // riddle id -> database name
+            foreach (var a in zoneDb.aliases ?? new List<TargetAlias>())
+                if (a != null && !string.IsNullOrEmpty(a.targetId)) aliasOf[a.targetId] = a.databaseName;
+
+            foreach (var zone in zoneDb.zones ?? new List<Zone>())
             {
-                foreach (var riddle in zone.zoneRiddles ?? new List<RiddleData>())
+                foreach (var riddle in zone.riddles ?? new List<TargetRiddle>())
                 {
-                    string id = riddle.targetId ?? "";
+                    string id = riddle?.targetId ?? "";
                     if (string.IsNullOrWhiteSpace(id))
                     {
-                        problems.Add($"Zone '{zone.zoneName}': a riddle has an empty targetId.");
+                        problems.Add($"Zone '{zone.id}': a riddle has an empty targetId.");
                         continue;
                     }
                     if (!riddleIds.Add(id))
                         problems.Add($"Riddle id '{id}' is used more than once.");
-                    if (!dbTargets.ContainsKey(id))
-                        problems.Add($"Riddle '{id}' (zone {zone.zoneName}) has no target in any Vuforia database.");
-                    if (id != zone.zoneName && !id.StartsWith(zone.zoneName + "_", StringComparison.Ordinal))
-                        problems.Add($"Riddle '{id}' does not follow the '<ZoneId>_<number>' rule for zone '{zone.zoneName}'.");
+                    string dbName = aliasOf.TryGetValue(id, out var alias) ? alias : id;
+                    if (!dbTargets.ContainsKey(dbName))
+                        problems.Add($"Riddle '{id}' (zone {zone.id}) has no target '{dbName}' in any Vuforia database.");
+                    else if (dbName != id)
+                        problems.Add($"NOTE: riddle '{id}' uses alias '{dbName}'. Rename the target in Vuforia and remove the alias.");
+                    if (id != zone.id && !id.StartsWith(zone.id + "_", StringComparison.Ordinal))
+                        problems.Add($"Riddle '{id}' does not follow the '<ZoneId>_<number>' rule for zone '{zone.id}'.");
                 }
             }
 
+            var coveredDbNames = new HashSet<string>(riddleIds.Select(id => aliasOf.TryGetValue(id, out var a) ? a : id), StringComparer.Ordinal);
             foreach (var name in dbTargets.Keys.OrderBy(n => n))
-                if (!riddleIds.Contains(name))
+                if (!coveredDbNames.Contains(name))
                     problems.Add($"Database target '{name}' has no riddle.");
 
             // 3. Scene target objects.
@@ -130,8 +139,70 @@ namespace ARHunt.EditorTools
                 if (!sceneNames.ContainsKey(name))
                     problems.Add($"Database target '{name}' has no scene object, so it can never be tracked.");
 
+            // 4. Look-alike image targets: Vuforia can confuse them, so one riddle steals another's scan.
+            problems.AddRange(FindLookAlikeImages());
+
             summary = $"Database targets: {dbTargets.Count}. Riddles: {riddleIds.Count}. Scene target objects: {sceneNames.Values.Sum(v => v.Count)}.";
             return problems;
+        }
+
+        public const string ZoneDatabasePath = "Assets/Data/ZoneDatabase.asset";
+
+        public static ZoneDatabase LoadZoneDatabase(List<string> problems)
+        {
+            var db = AssetDatabase.LoadAssetAtPath<ZoneDatabase>(ZoneDatabasePath);
+            if (db == null) problems.Add($"{ZoneDatabasePath} not found. Run AR-Hunt > Setup first.");
+            return db;
+        }
+
+        const string TargetTextureFolder = "Assets/Editor/Vuforia/ImageTargetTextures";
+        const int LookAlikeMaxBitDifference = 40; // of 256; identical photos score 0, unrelated ones about 100
+
+        /// <summary>
+        /// Flags image targets whose pictures are (near) identical, using a 256-bit difference hash of
+        /// the preview textures. Catches copies, not two different photos of the same sign.
+        /// </summary>
+        static List<string> FindLookAlikeImages()
+        {
+            var result = new List<string>();
+            if (!Directory.Exists(TargetTextureFolder)) return result;
+
+            var hashes = new List<(string name, bool[] bits)>();
+            foreach (var path in Directory.GetFiles(TargetTextureFolder, "*_scaled.jpg", SearchOption.AllDirectories).OrderBy(p => p))
+            {
+                var tex = new Texture2D(2, 2);
+                try
+                {
+                    if (!tex.LoadImage(File.ReadAllBytes(path))) continue;
+                    hashes.Add((Path.GetFileName(path).Replace("_scaled.jpg", ""), DifferenceHash(tex)));
+                }
+                finally { UnityEngine.Object.DestroyImmediate(tex); }
+            }
+
+            for (int i = 0; i < hashes.Count; i++)
+                for (int j = i + 1; j < hashes.Count; j++)
+                {
+                    int diff = 0;
+                    for (int k = 0; k < hashes[i].bits.Length; k++) if (hashes[i].bits[k] != hashes[j].bits[k]) diff++;
+                    if (diff <= LookAlikeMaxBitDifference)
+                        result.Add($"Targets '{hashes[i].name}' and '{hashes[j].name}' are (nearly) the same picture (hash difference {diff}/256). Vuforia may report either one; use a different picture for one of them.");
+                }
+            return result;
+        }
+
+        static bool[] DifferenceHash(Texture2D tex)
+        {
+            const int w = 17, h = 16;
+            var gray = new float[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    gray[y * w + x] = tex.GetPixelBilinear((x + 0.5f) / w, 1f - (y + 0.5f) / h).grayscale;
+            var bits = new bool[(w - 1) * h];
+            int n = 0;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w - 1; x++)
+                    bits[n++] = gray[y * w + x] > gray[y * w + x + 1];
+            return bits;
         }
     }
 }

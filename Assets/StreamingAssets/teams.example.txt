@@ -1,0 +1,4 @@
+# One allowed team name per line (case-insensitive). Lines starting with # are ignored.
+# Copy this file to teams.txt (git-ignored) and list the real teams there.
+TeamAlpha
+TechSquad

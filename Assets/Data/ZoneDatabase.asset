@@ -1,0 +1,461 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7892a3458a5915e583b217db8bcf808, type: 3}
+  m_Name: ZoneDatabase
+  m_EditorClassIdentifier: ARHunt::ARHunt.Data.ZoneDatabase
+  zones:
+  - id: Nehru
+    displayName: Nehru
+    background: {fileID: 2752183879920601094, guid: 42c0a08e3f4b44d85aad4b28ed95aaaf, type: 3}
+    riddles:
+    - targetId: Nehru
+      title: Riddle - 1
+      text: 'Aankhon ko lagta hoon main bas ek saadi tasveer,
+
+        Par bit ki
+        neend mein soyi hai kisi ki taqdeer.'
+      acceptedAnswers:
+      - Steganography
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 1.1, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Nehru_2
+      title: Riddle - 2
+      text: 'Khule darwaze ka dhokha hoon, kamzor dikhna mera kaam,
+
+        Jo ghusa
+        andar, uski har chaal pe likhta hoon naam.'
+      acceptedAnswers:
+      - Honeypot
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Nehru_3
+      title: Riddle - 3
+      text: '"Haan" mera kabhi galat nikle, "na" mein jhooth nahi,
+
+        Thodi
+        si jagah mein poori bheed ki yaad rakhi sahi.'
+      acceptedAnswers:
+      - Bloom filter
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Nehru_4
+      title: Riddle - 4
+      text: 2, 3, 5, 9, 17, 33, ?
+      acceptedAnswers:
+      - 65
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    masterRiddleText: 'Dil ko mila tha mauka par ghadi ne diya tha dhoka,
+
+      Sari
+      raat chai thi sang apne tanhayi ke pal,
+
+      jagah wo raat bhar yaad aayi,
+      subah hote hi
+
+      dil ki khwahish phir puri ki jayegi.'
+    masterAcceptedAnswers:
+    - Judai Point
+    requiredSolves: -1
+    masterPoints: 20
+    isFinal: 0
+  - id: Chota_mandir
+    displayName: Chhota Mandir
+    background: {fileID: 2752183879920601094, guid: 42c0a08e3f4b44d85aad4b28ed95aaaf, type: 3}
+    riddles:
+    - targetId: Chota_mandir_1
+      title: Riddle - 1
+      text: 'Maine jawab diya har sawaal ka, par raaz apna rakha chhupa,
+
+        Tumhe
+        pura bharosa ho gaya, phir bhi kuch na tumne dekha.'
+      acceptedAnswers:
+      - ZKP
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Chota_mandir_2
+      title: Riddle - 2
+      text: 'Pehle se likhi ulti ginti ki ek kitaab hoon,
+
+        Nishaan dekh ke
+        bata dun, kiska main jawab hoon.'
+      acceptedAnswers:
+      - Rainbow table
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Chota_mandir_3
+      title: Riddle - 3
+      text: 4, 6, 9, 14, 23, 40, ?
+      acceptedAnswers:
+      - 73
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Chota_mandir_4
+      title: Riddle - 4
+      text: A is twice as old as B was when A was as old as B is now. If their present
+        ages add up to 63, how old is A?
+      acceptedAnswers:
+      - 36
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    masterRiddleText: 'Gufa ye kehke gehri hai, iska na koi pehra hai,
+
+      nadi
+      na isme beh rahi hai, phir bhi logo ki pyaas bujhane ka
+
+      theka ye apne
+      sir le rakhi hai.'
+    masterAcceptedAnswers: []
+    requiredSolves: -1
+    masterPoints: 20
+    isFinal: 0
+  - id: Cafe
+    displayName: Cafe
+    background: {fileID: 2752183879920601094, guid: 42c0a08e3f4b44d85aad4b28ed95aaaf, type: 3}
+    riddles:
+    - targetId: Cafe_1
+      title: Riddle - 1
+      text: 'Sahi kram mein khatkhatao, tabhi toh khidki khulegi,
+
+        Galat
+        dastak par bas deewar hi tumhe milegi.'
+      acceptedAnswers:
+      - Port knocking
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Cafe_2
+      title: Riddle - 2
+      text: 'Parat dar parat lipta, har musafir ek parat utaare,
+
+        Poora safar
+        kisi ko na pata, bas agla padav pyaare.'
+      acceptedAnswers:
+      - Onion routing
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Cafe_3
+      title: Riddle - 3
+      text: 'Ginti ko jodi rakhna hi mera dharm hai,
+
+        Ek bhi akela bacha
+        toh samjho kuch bharam hai.'
+      acceptedAnswers:
+      - Parity bit
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Cafe_4
+      title: Riddle - 4
+      text: J, F, M, A, M, J, ?
+      acceptedAnswers:
+      - J
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Cafe_5
+      title: Riddle - 5
+      text: If 1 October 2026 is a Thursday, what day is 1 January 2027?
+      acceptedAnswers:
+      - Friday
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    masterRiddleText: 'Karne apna ullu seedha beech bazaar mein aaye ho,
+
+      naye-navele
+      Sultan ko Bhoot Bangla tum kehraaye ho.'
+    masterAcceptedAnswers:
+    - H-22
+    requiredSolves: -1
+    masterPoints: 20
+    isFinal: 0
+  - id: Acdemic
+    displayName: Academic Block
+    background: {fileID: 2752183879920601094, guid: 42c0a08e3f4b44d85aad4b28ed95aaaf, type: 3}
+    riddles:
+    - targetId: Acdemic_1
+      title: Riddle - 1
+      text: I have keys but open no doors, and a space but no room. What am I?
+      acceptedAnswers:
+      - Keyboard
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Acdemic_2
+      title: Riddle - 2
+      text: I have a mouth but never speak, and a tail but never wag. What am I?
+      acceptedAnswers:
+      - Mouse
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Acdemic_3
+      title: Riddle - 3
+      text: 'Ek jaisi cheez ko alag-alag roop main deta hoon,
+
+        Chutki bhar
+        anjaani se pehchaan chhupa leta hoon.'
+      acceptedAnswers:
+      - Salting
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Acdemic_4
+      title: Riddle - 4
+      text: I'm always in front of you, yet you can't touch what's inside me. Tap
+        me and I respond. What am I?
+      acceptedAnswers:
+      - Screen
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Acdemic_5
+      title: Riddle - 5
+      text: 2, 12, 36, 80, 150, ?
+      acceptedAnswers:
+      - 252
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    masterRiddleText: 'Romeo ne mash mein peeche ki basho mein kal jo kabootar udaya,
+
+      phass
+      gaya Romeo bechara, hata na paya 4 seal tak
+
+      apne upar se basho wado
+      ka saaya.'
+    masterAcceptedAnswers:
+    - Physics Department
+    requiredSolves: -1
+    masterPoints: 20
+    isFinal: 0
+  - id: CDC
+    displayName: CDC
+    background: {fileID: 2752183879920601094, guid: 42c0a08e3f4b44d85aad4b28ed95aaaf, type: 3}
+    riddles:
+    - targetId: CDC_1
+      title: Riddle - 1
+      text: ' Statements: All hackers are coders. Some coders are gamers. No gamer
+        is a robot. Conclusions: 1. Some hackers are gamers. 2. Some coders are not
+        robots. 3. No hacker is a robot. Which conclusion is correct ?'
+      acceptedAnswers:
+      - 2
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: CDC_2
+      title: Riddle - 2
+      text: 'Six friends A, B, C, D, E, F sit in a row, all facing north.
+
+        ->
+        Exactly two people sit to the left of A.
+
+        -> C sits immediately to
+        the right of A.
+
+        -> D and E sit at the two ends.
+
+        -> F does
+        not sit next to C.
+
+        -> D does not sit next to B.
+
+        Who sits
+        second from the right end ?'
+      acceptedAnswers:
+      - B
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: CDC_3
+      title: Riddle - 3
+      text: 'Main parchhai nahi, phir bhi har kadam dohraata hoon,
+
+        Toot
+        jaun main, par asli ko kuch nahi hone deta hoon.'
+      acceptedAnswers:
+      - Digital twin
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: CDC_4
+      title: Riddle - 4
+      text: When a virtual ball rolls behind your real sofa and disappears from view,
+        I'm the trick that made it possible. What am I?
+      acceptedAnswers:
+      - Email
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: CDC_5
+      title: Riddle - 5
+      text: I follow every step you take so a virtual object stays exactly where
+        it was placed on your table. What am I?
+      acceptedAnswers:
+      - Folder
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    masterRiddleText: 'College ki aan, college ki shaan,
+
+      harsh se baate karna
+      hai mera kaam.'
+    masterAcceptedAnswers:
+    - Wind Tunnel
+    requiredSolves: -1
+    masterPoints: 20
+    isFinal: 0
+  - id: Fountain
+    displayName: Fountain
+    background: {fileID: 2752183879920601094, guid: 42c0a08e3f4b44d85aad4b28ed95aaaf, type: 3}
+    riddles:
+    - targetId: Fountain_1
+      title: Riddle - 1
+      text: 'Na koi raja, na darbaar, sab ek doosre ke saathi,
+
+        Ek gira toh
+        doosre ne thaama, yahi meri khoobi saathi.'
+      acceptedAnswers:
+      - Mesh network
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Fountain_2
+      title: Riddle - 2
+      text: 'Bachpan ki mitti jaisa khel, par daayra mera tay,
+
+        Jo bhi bigde
+        andar, bahar tak na pahunche bhay.'
+      acceptedAnswers:
+      - Sandbox
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Fountain_3
+      title: Riddle - 3
+      text: The more you browse, click, and post, the more of me you leave behind,
+        and I never fully wash away. What am I?
+      acceptedAnswers:
+      - Footprint
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    masterRiddleText: 'Moon mein ek devdar bina koi cent,
+
+      Google paas to ho
+      jaye,
+
+      jo kiya mujhe pasand to ho jaayegi
+
+      else se cheele.'
+    masterAcceptedAnswers:
+    - Lakshman Rekha
+    requiredSolves: -1
+    masterPoints: 20
+    isFinal: 0
+  - id: Delhi
+    displayName: Delhi
+    background: {fileID: 2752183879920601094, guid: 42c0a08e3f4b44d85aad4b28ed95aaaf, type: 3}
+    riddles:
+    - targetId: Delhi_1
+      title: Riddle - 1
+      text: I'm a tiny icon beside a website address. When I'm closed, your connection
+        is meant to be safe. What am I?
+      acceptedAnswers:
+      - Padlock
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Delhi_2
+      title: Riddle - 2
+      text: I'm made of thousands of infected machines, yet I obey a single master.
+        What am I?
+      acceptedAnswers:
+      - Botnet
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Delhi_3
+      title: Riddle - 3
+      text: Pointing to a photograph, Meera says, "He is the son of my father's only
+        son." Who is he to Meera?
+      acceptedAnswers:
+      - Nephew
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    - targetId: Delhi_4
+      title: Riddle - 4
+      text: If CYBER is coded as FBEHU, how is QUEST coded?
+      acceptedAnswers:
+      - TXHVW
+      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
+      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
+      rewardScale: 0.2
+      points: 10
+    masterRiddleText: 'Logo mein bas doer ke ye SartaaZ hai,
+
+      aapki soch se
+      gehra iska raaz hai,
+
+      number ye itna zyada khaas hai,
+
+      jet ke aashray
+      mein rehne iski itni kana? aukaat hai.'
+    masterAcceptedAnswers:
+    - 13
+    requiredSolves: -1
+    masterPoints: 20
+    isFinal: 0
+  randomiseOrder: 1
+  aliases:
+  - databaseName: Chota_madir_3
+    targetId: Chota_mandir_3

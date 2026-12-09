@@ -95,3 +95,46 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Open questions / follow-ups: is the real statue about 0.99 m tall (bbox 0.37 × 0.99 × 0.32 m)? If it's bigger, the model must be rescaled in the Model Target Generator. Can the licence train an Advanced (360°) target?
 - Verified by: all scripts compile against the Unity 6000.3.23f1, uGUI and Vuforia 11.4.4 DLLs, with and without `UNITY_EDITOR`. Enum values checked in the DLL: `GuideViewDisplayMode` {NoGuideView, GuideView2D, GuideView3D}; `ModelTargetTrackingMode` {DEFAULT, CAR, SCAN}. Still to check: on site, a lock within ~5 s from each guide view.
 - Git: issue #17, branch `step/1.5-model-target`, PR #18 (squash-merged; issue stays open for the regenerated database and the on-site test).
+
+### [Step A] One GameState for navigation, camera and riddles, with automatic scene setup: partial (waiting on Rohil's phone test)
+- Why: Rohil reported on 2026-12-09 that "the app is just not working". Diagnosis: none of the Phase 1 code was wired into `Main.unity`. The new components were on no object, the buttons still called the deleted `ActiveObjectScanner` and switched `ARCamera` on, and every image target's `OnTargetFound` / `OnTargetLost` turned `Btn_ScanObject` on. The Acdemic riddles were never changed.
+- What changed:
+  - Data (`Assets/Scripts/Data`): `TargetRiddle`, `Zone`, `ZoneDatabase` (guide data contract) plus `TargetAlias`. New asset `Assets/Data/ZoneDatabase.asset`: 7 zones, 30 riddles, no Final yet; alias `Chota_madir_3` → `Chota_mandir_3`; `Cafe_5` title typo fixed; Nehru reward offset y = 1.1.
+  - Core (`Assets/Scripts/Core`): `AnswerMatcher`, `HuntProgress`, `HuntSession` (pure rules), `GameState` (MonoBehaviour), `GameStateId`, `TargetAnswerResult`, `MasterAnswerResult`, `LoginResult`, `ProgressStore` (PlayerPrefs `arhunt.progress.v1`), `TeamList` (`StreamingAssets/teams.txt`, git-ignored; `teams.example.txt` committed).
+  - AR: `ARSessionController` follows `GameState.StateChanged` (camera runs only in Scanning / Riddle / MasterRiddle); `ScanController` and `TargetRegistry` read the zone from `GameState`.
+  - UI: temporary `LegacyUIBridge` + `ZoneButtonBinding` drive the existing panels and add every button listener in code.
+  - Editor: `BatchChecks` (**AR-Hunt > Run All Checks**, and the batch entry point); Validate Zones / Validate Targets now read `ZoneDatabase`. The one-shot `StepASceneSetup` was run in batch mode and then deleted; it is kept in git history.
+  - Assembly definitions: `ARHunt`, `ARHunt.Editor` (references `VuforiaScripts`), `ARHunt.Tests.EditMode`.
+  - Deleted: `ARGameManager`, `ProgressManager`, `RiddleUIManager`, `LocationRiddleManager`, `LocationUIManager`, `ScoreManager`, `HuntScoreSystem` (+ `.meta`).
+  - Scene (written by the setup run): old components and 1 Missing Script removed; all 43 Inspector button events removed; 58 target found/lost → `Btn_ScanObject.SetActive` events removed; `GameState`, `TargetRegistry` (30 targets), `ARSessionController`, `ScanController` added to `ARSystems`; `LegacyUIBridge` added to `MainMenuCanvas`; new `Txt_ScanStatus`, `Txt_LoginError` and `Btn_Chota_mandir`; scene objects `ImageTarget (30)` (`Chota_mandir_5`) and duplicate `ImageTarget (9)` (`Acdemic_2`) removed; participant names left the scene together with `ProgressManager`. `VuforiaConfiguration.asset`: `maxSimultaneousImageTargets` 1 → 2, nothing else changed.
+- Decisions locked in:
+  - Rohil: scene wiring is done by Editor commands, not manual Inspector steps. Order is Step A (flow), then Step B (new UI); Rohil gave creative freedom for the UI, using the existing images.
+  - Login is by team name only for now; the unused Password field is still on screen (decide in Step B).
+  - The Final zone is skipped while it has no content, so Victory follows the last random zone.
+  - A zone whose master riddle has no answer accepts any non-empty answer and logs an error, so a team is never stranded; Validate Zones flags it.
+  - Inside the riddle dialog, Back closes the dialog; elsewhere in a zone, Back returns to the map.
+  - The background image is hidden inside a zone so the camera feed is visible.
+- Deviations from the plan: the guide's Phase 2 (2.1–2.4) comes before Phase 3 and is merged into one step. Batch-mode Unity works on this machine, so Claude Code runs the setup, checks, tests and builds itself. Scenes are changed only through Editor scripts, never by hand.
+- Open questions / follow-ups: fill the `Chota_mandir` master answer; check the B22 answers (`CDC_4` = `Email`, `CDC_5` = `Folder`); add the Final zone content; rename `Chota_madir_3` in Vuforia, then remove the alias; delete `Chota_mandir_5` from the Vuforia database; the issue #4 key steps.
+- Verified by: Unity batch compile with no errors; setup log as above; **Run All Checks** reports only the expected items (key still in the asset and Delayed Initialization off (#4); no `Chota_mandir` master answer; no Final zone; the `Chota_madir_3` alias; `Chota_mandir_5` still in the Vuforia database); Edit Mode tests 30 / 30 passed (answers, scoring once, master unlock, zone order and shuffle, Final, save/reload, reconcile, aliases, team list). Not yet verified on a phone.
+- Git: issue #19, branch `step/A-game-flow`, PR (squash-merged; issue stays open for the phone test).
+
+### [Step A, round 2] Scan debug line, HUD text fit, guide messages, Back blocked in riddles: partial (waiting on Rohil's phone test)
+- Why: Rohil's phone test of the first Step A APK (screenshot, 2026-12-09) showed the camera running in a zone, but Scan never opened a riddle; the status text ran off the screen; there were no guide messages.
+- What changed:
+  - `Dev/ScanDebugOverlay` (development builds only): SCANNING ON/OFF, state, camera component, Vuforia init result / initialised / running, target count, status-event count, last event, targets in view and the best pick, the zone's riddle targets, last scan result.
+  - `TargetRegistry` gained `TrackedTargets`, `StatusEventCount`, `LastEventSummary` and a `TryGetBestTarget(filter, …)` overload. `ARSessionController` gained `InitResult` and `CameraComponentEnabled`.
+  - `ScanController` prefers a tracked target with an unsolved riddle in the current zone, so look-alike targets from other zones can't win.
+  - `LegacyUIBridge`: debounced live tracking line ("Searching for targets..." / "Target in view: tap SCAN OBJECT" / "Line up the statue with the outline"); guide messages on Login, Map, Scanning, the riddle and master dialogs and failed scans; **Back is blocked in the Riddle and MasterRiddle states** ("You can't go back until you solve this riddle"; Rohil, 2026-12-09).
+  - `Editor/HudSetup` (**AR-Hunt > Setup > Apply HUD Layout**, re-runnable): `Txt_ScanStatus` is full width above the buttons, wraps, shrinks 22–40 and never overflows; new `Txt_Tracking`; new `Txt_Debug`; riddle text 24–44 (was a fixed 14); shadows for contrast on the camera feed.
+  - `Editor/BuildApk` (**AR-Hunt > Build > Development APK**) builds to `apk/ARHunt-dev.apk`. `apk/`, `*.apk` and `*.aab` are git-ignored.
+  - Validate Targets flags look-alike image targets (256-bit difference hash of the preview textures; ≤ 40 bits different).
+  - Removed `com.unity.purchasing` (and `Assets/Resources/BillingMode.json`, brought forward from Step 4.1). Its `gradle.properties` block repeated `android.useAndroidX` and crashed Vuforia's `PostProcessAndroidBuild`, so the first Step A APK was built without Vuforia's Gradle settings.
+  - The test runner's `PerformanceTestRun*.json` files in Resources are git-ignored.
+- Decisions locked in: no leaving an open riddle or master riddle with Back. Restarting the app returns to the Map with progress kept (the only escape for a stuck team).
+- Deviations from the plan / findings:
+  - **Content bug:** `CDC_5` and `Fountain_1` are two photos of the same "Admission Cell" sign, and `Cafe_4` and `Cafe_5` are the identical "Use Garbage Bins" picture. Vuforia reports either one. The hash check catches only the identical pair; `CDC_5` / `Fountain_1` was found by eye. Rohil should replace one picture in each pair.
+  - An interrupted batch build blanked `vuforiaLicenseKey` in `VuforiaConfiguration.asset` (16:03). The line was restored from git so builds keep working until #4; only `maxSimultaneousImageTargets` 1 → 2 is committed.
+  - The minimum Android version is still API 35 (B19, Step 4.3): phones below Android 15 can't install the APK.
+- Verified by: Edit Mode tests 30 / 30; **Run All Checks** shows only the known open items plus the `Cafe_4` / `Cafe_5` look-alike; Android development APK built in batch mode, and Vuforia's `PostProcessAndroidBuild` ran without the duplicate-key error. Not yet verified on a phone.
+- Git: issue #19, branch `step/A-game-flow`.
