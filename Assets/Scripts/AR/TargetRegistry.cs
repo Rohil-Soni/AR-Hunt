@@ -31,9 +31,24 @@ namespace ARHunt.AR
         [Tooltip("Camera used to pick the target closest to screen centre when several are tracked.")]
         [SerializeField] Camera arCamera;
 
+        [Tooltip("Seconds with nothing tracked, in a zone that uses a Model Target, before the 'line up the outline' hint is requested.")]
+        [SerializeField] float modelTargetGuideDelay = 5f;
+
         readonly Dictionary<string, TrackedInfo> tracked = new Dictionary<string, TrackedInfo>();
+        readonly List<ModelTargetBehaviour> modelTargets = new List<ModelTargetBehaviour>();
+        bool sessionRunning;
+        float idleSince;
 
         public event Action<ObserverBehaviour, TargetStatus> TargetStatusChanged;
+
+        /// <summary>
+        /// True when the camera runs in a zone with a Model Target and nothing has been tracked
+        /// for <see cref="modelTargetGuideDelay"/> seconds; false again once something is tracked,
+        /// the zone changes or the camera pauses. Phase 3 shows "Line up the outline" on true.
+        /// </summary>
+        public event Action<bool> OnModelTargetGuideNeeded;
+
+        public bool IsModelTargetGuideNeeded { get; private set; }
 
         public IReadOnlyList<ObserverBehaviour> Targets => targets;
 
@@ -53,6 +68,45 @@ namespace ARHunt.AR
                 Debug.LogError("[TargetRegistry] 'targets' is empty. Click 'Collect targets in scene' on this component.", this);
             if (arCamera == null)
                 Debug.LogError("[TargetRegistry] 'arCamera' is not set. Drag the ARCamera's Camera here.", this);
+
+            foreach (var t in targets)
+                if (t is ModelTargetBehaviour mt) modelTargets.Add(mt);
+        }
+
+        void Update()
+        {
+            bool anyTracked = IsAnyTargetTracked;
+            if (anyTracked || !sessionRunning) idleSince = Time.time;
+
+            bool needed = sessionRunning && !anyTracked
+                          && Time.time - idleSince >= modelTargetGuideDelay
+                          && ActiveZoneUsesModelTarget();
+            SetModelTargetGuideNeeded(needed);
+        }
+
+        /// <summary>Called by ARSessionController when the camera feed starts or pauses.</summary>
+        public void SetSessionRunning(bool running)
+        {
+            sessionRunning = running;
+            idleSince = Time.time;
+            if (!running) SetModelTargetGuideNeeded(false);
+        }
+
+        // Phase 1: the active zone comes from ARGameManager. Phase 2 swaps this for GameState.
+        bool ActiveZoneUsesModelTarget()
+        {
+            var game = ARGameManager.Instance;
+            if (game == null || !game.HasActiveZone) return false;
+            foreach (var mt in modelTargets)
+                if (mt != null && game.TryGetRiddleForTarget(mt.TargetName, out _)) return true;
+            return false;
+        }
+
+        void SetModelTargetGuideNeeded(bool needed)
+        {
+            if (IsModelTargetGuideNeeded == needed) return;
+            IsModelTargetGuideNeeded = needed;
+            OnModelTargetGuideNeeded?.Invoke(needed);
         }
 
         void OnEnable()
