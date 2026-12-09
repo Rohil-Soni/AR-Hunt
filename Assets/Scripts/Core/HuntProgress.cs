@@ -17,6 +17,7 @@ namespace ARHunt.Core
         public int currentZoneIndex;
         public List<string> solvedTargetIds = new List<string>();
         public List<string> solvedZoneIds = new List<string>();
+        public string lastSolvedTargetId = "";                // drives the next-target clue chain
 
         public bool HasTeam => !string.IsNullOrWhiteSpace(teamName);
     }

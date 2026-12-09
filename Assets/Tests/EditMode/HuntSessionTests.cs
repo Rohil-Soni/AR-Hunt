@@ -206,5 +206,47 @@ namespace ARHunt.Tests
             t.SetFromText(null);
             Assert.IsTrue(t.IsAllowed("Anyone"));
         }
+
+        [Test]
+        public void ClueChainVisitsEveryTargetWhateverTheFirstScan()
+        {
+            var zone = MakeZone("Loop", 5);
+            db.zones = new List<Zone> { zone };
+            for (int first = 0; first < zone.riddles.Count; first++)
+            {
+                var s = NewSession();
+                var visited = new List<string>();
+                var current = zone.riddles[first];
+                while (current != null)
+                {
+                    Assert.AreEqual(TargetAnswerResult.Correct, s.SubmitTargetAnswer(current, current.acceptedAnswers[0]));
+                    visited.Add(current.targetId);
+                    current = s.CurrentNextClueTarget;
+                }
+                CollectionAssert.AreEquivalent(zone.riddles.Select(r => r.targetId), visited, "start " + first);
+                Assert.IsTrue(s.IsMasterReady);
+            }
+        }
+
+        [Test]
+        public void ClueSkipsTargetsSolvedOutOfOrder()
+        {
+            var zone = MakeZone("Loop", 4);
+            db.zones = new List<Zone> { zone };
+            var s = NewSession();
+            s.SubmitTargetAnswer(zone.riddles[2], "a3");          // scanned 3 first
+            Assert.AreEqual("Loop_4", s.CurrentNextClueTarget.targetId);
+            s.SubmitTargetAnswer(zone.riddles[0], "a1");          // ignored the clue, found 1
+            Assert.AreEqual("Loop_2", s.CurrentNextClueTarget.targetId);
+            s.SubmitTargetAnswer(zone.riddles[1], "a2");
+            Assert.AreEqual("Loop_4", s.CurrentNextClueTarget.targetId); // wraps round, skips solved 3 and 1
+        }
+
+        [Test]
+        public void NoClueBeforeTheFirstSolveInAZone()
+        {
+            var s = NewSession();
+            Assert.IsNull(s.CurrentNextClueTarget);
+        }
     }
 }

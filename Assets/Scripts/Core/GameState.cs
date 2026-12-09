@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ARHunt.AR;
 using ARHunt.Data;
 using UnityEngine;
 
@@ -16,10 +17,18 @@ namespace ARHunt.Core
         const float AutosaveSeconds = 10f;
 
         [SerializeField] ZoneDatabase database;
+        [Tooltip("Spawned on a target when its riddle is solved (Assets/Prefabs/ARCelebration.prefab).")]
+        [SerializeField] ARCelebration celebrationPrefab;
+        [Tooltip("The AR camera; the celebration plaque faces it.")]
+        [SerializeField] Camera arCamera;
+
+        public const string MasterUnlockedClue = "All targets here are solved! The master riddle is unlocked.";
 
         readonly Dictionary<string, GameObject> spawnedRewards = new Dictionary<string, GameObject>();
         readonly TeamList teams = new TeamList();
         Transform activeTargetTransform;
+        TargetRiddle pendingCelebration;
+        Transform pendingCelebrationTarget;
         bool appPaused;
         float autosaveTimer;
         bool started;
@@ -39,11 +48,34 @@ namespace ARHunt.Core
         public bool IsInZone => State == GameStateId.Scanning || State == GameStateId.Riddle || State == GameStateId.MasterRiddle;
 
         public event Action<GameStateId> StateChanged;
+        /// <summary>Points from the last correct target answer (for the success screen).</summary>
+        public int LastPoints { get; private set; }
+
+        /// <summary>
+        /// The clue to the next target in the current zone ("near the …"), following the clue chain from
+        /// the last solved target; the master-riddle message once all are solved; null before the first solve.
+        /// </summary>
+        public string NextClueText
+        {
+            get
+            {
+                var zone = CurrentZone;
+                if (zone == null || Session == null) return null;
+                var next = Session.CurrentNextClueTarget;
+                if (next != null)
+                    return string.IsNullOrWhiteSpace(next.locationHint) ? $"Find target {zone.riddles.IndexOf(next) + 1} of {zone.DisplayNameOrId}." : next.locationHint;
+                bool solvedHere = zone.riddles.Exists(r => r.targetId == Session.Progress.lastSolvedTargetId);
+                return solvedHere && Session.IsMasterReady ? MasterUnlockedClue : null;
+            }
+        }
+
         /// <summary>Score, solved targets or zones changed.</summary>
         public event Action ProgressChanged;
 
         void Awake()
         {
+            if (celebrationPrefab == null) Debug.LogError("[GameState] 'celebrationPrefab' is not set. Run AR-Hunt > Setup > Build AR Celebration.", this);
+            if (arCamera == null) Debug.LogError("[GameState] 'arCamera' is not set.", this);
             if (database == null)
             {
                 Debug.LogError("[GameState] 'database' is not set. Drag Assets/Data/ZoneDatabase.asset here.", this);
@@ -134,6 +166,10 @@ namespace ARHunt.Core
         public void CloseRiddle()
         {
             if (State != GameStateId.Riddle) return;
+            // Play the AR celebration now that the dialog no longer covers the camera feed.
+            if (pendingCelebration != null) SpawnReward(pendingCelebration, pendingCelebrationTarget);
+            pendingCelebration = null;
+            pendingCelebrationTarget = null;
             ActiveRiddle = null;
             activeTargetTransform = null;
             SetState(Session.IsMasterReady ? GameStateId.MasterRiddle : GameStateId.Scanning);
@@ -148,7 +184,9 @@ namespace ARHunt.Core
             var result = Session.SubmitTargetAnswer(ActiveRiddle, input);
             if (result == TargetAnswerResult.Correct)
             {
-                SpawnReward(ActiveRiddle, activeTargetTransform);
+                LastPoints = ActiveRiddle.points;
+                pendingCelebration = ActiveRiddle;
+                pendingCelebrationTarget = activeTargetTransform;
                 Save();
                 ProgressChanged?.Invoke();
             }
@@ -187,17 +225,31 @@ namespace ARHunt.Core
 
         // ---------- helpers ----------
 
+        /// <summary>AR celebration (and the optional extra reward prefab) on the solved target, once.</summary>
         void SpawnReward(TargetRiddle riddle, Transform target)
         {
-            if (riddle.rewardPrefab == null || target == null) return;
+            if (target == null) return;
             if (spawnedRewards.TryGetValue(riddle.targetId, out var existing) && existing != null) return;
 
-            var reward = Instantiate(riddle.rewardPrefab, target, false);
-            reward.transform.localPosition = riddle.rewardLocalOffset;
-            reward.transform.localRotation = Quaternion.identity;
-            reward.transform.localScale = Vector3.one * riddle.rewardScale;
-            reward.SetActive(true);
-            spawnedRewards[riddle.targetId] = reward;
+            GameObject root = null;
+            if (celebrationPrefab != null)
+            {
+                var celebration = Instantiate(celebrationPrefab, target, false);
+                celebration.transform.localPosition = riddle.rewardLocalOffset;
+                celebration.transform.localRotation = Quaternion.identity;
+                celebration.transform.localScale = Vector3.one * Mathf.Max(0.1f, riddle.rewardScale);
+                string clue = NextClueText;
+                celebration.Play(arCamera, $"SOLVED!  +{riddle.points}",
+                    clue == null ? "" : clue == MasterUnlockedClue ? clue : "NEXT CLUE\n" + clue);
+                root = celebration.gameObject;
+            }
+            if (riddle.rewardPrefab != null)
+            {
+                var reward = Instantiate(riddle.rewardPrefab, root != null ? root.transform : target, false);
+                reward.SetActive(true);
+                if (root == null) root = reward;
+            }
+            if (root != null) spawnedRewards[riddle.targetId] = root;
         }
 
         void SetState(GameStateId next, bool force = false)

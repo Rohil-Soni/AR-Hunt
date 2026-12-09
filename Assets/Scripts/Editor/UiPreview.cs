@@ -117,7 +117,7 @@ namespace ARHunt.EditorTools
             Text("Canvas_HUD/SafeArea/HUD/TopBar/Timer", "00:42:10");
             Text("Canvas_HUD/SafeArea/HUD/TopBar/ZoneTitle", "Academic Block");
             Text("Canvas_HUD/SafeArea/HUD/TrackingPill/Text", "<color=#78EB78>Target in view: tap SCAN</color>");
-            Text("Canvas_HUD/SafeArea/HUD/HintPill/Text", "2 of 5 solved here. Find a target and tap SCAN.");
+            Text("Canvas_HUD/SafeArea/HUD/HintPill/Text", "<color=#F2C46D><b>Next clue:</b> Near the ____ (placeholder clue for Acdemic_3; edit it in ZoneDatabase)</color>");
             var acad = db.zones.First(z => z.id == "Acdemic");
             var progress = new ARHunt.Core.HuntProgress { teamName = "TeamAlpha", zoneOrder = new System.Collections.Generic.List<string> { "Acdemic" } };
             progress.solvedTargetIds.Add(acad.riddles[0].targetId);
@@ -135,6 +135,16 @@ namespace ARHunt.EditorTools
             Text("Canvas_Dialogs/SafeArea/RiddleDialog/Panel/Feedback", "Type your answer and tap Submit.");
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)root.transform.Find("Canvas_Dialogs/SafeArea/RiddleDialog/Panel/RiddleText/Viewport/Content"));
             Shot("4_riddle_longest_" + longest.targetId);
+
+            // Riddle answered correctly: the success view replaces the riddle.
+            const string rd = "Canvas_Dialogs/SafeArea/RiddleDialog/Panel/";
+            foreach (var p in new[] { "RiddleText", "Feedback", "AnswerInput", "SubmitButton", "BackButton", "Title" }) Go(rd + p)?.SetActive(false);
+            Go(rd + "Success")?.SetActive(true);
+            Text(rd + "Success/Points", "+10 POINTS");
+            Text(rd + "Success/CluePill/Clue", "<size=80%><color=#F2C46D>NEXT CLUE</color></size>\nNear the ____ (placeholder clue for Cafe_3; edit it in ZoneDatabase)");
+            Shot("4b_riddle_correct");
+            foreach (var p in new[] { "RiddleText", "Feedback", "AnswerInput", "SubmitButton", "BackButton", "Title" }) Go(rd + p)?.SetActive(true);
+            Go(rd + "Success")?.SetActive(false);
 
             // Master riddle: the longest master riddle.
             var master = db.zones.OrderByDescending(z => (z.masterRiddleText ?? "").Length).First();

@@ -101,6 +101,28 @@ namespace ARHunt.Core
             return n;
         }
 
+        /// <summary>
+        /// Clue chain: the next UNSOLVED target after <paramref name="afterTargetId"/> in the zone's riddle
+        /// order, wrapping round. Whatever target a team scans first, following these clues visits every
+        /// target. Null when every target in the zone is solved or <paramref name="afterTargetId"/> isn't in it.
+        /// </summary>
+        public TargetRiddle NextClueTarget(Zone zone, string afterTargetId)
+        {
+            if (zone?.riddles == null || zone.riddles.Count == 0) return null;
+            int start = zone.riddles.FindIndex(r => r != null && r.targetId == afterTargetId);
+            if (start < 0) return null;
+            int n = zone.riddles.Count;
+            for (int k = 1; k <= n; k++)
+            {
+                var r = zone.riddles[(start + k) % n];
+                if (r != null && !IsTargetSolved(r.targetId)) return r;
+            }
+            return null;
+        }
+
+        /// <summary>Next clue target in the current zone, after the last target this team solved there.</summary>
+        public TargetRiddle CurrentNextClueTarget => NextClueTarget(CurrentZone, Progress.lastSolvedTargetId);
+
         public bool IsMasterReady => CurrentZone != null && SolvedCountInZone(CurrentZone) >= CurrentZone.RequiredSolveCount;
 
         // ---------- actions ----------
@@ -113,6 +135,7 @@ namespace ARHunt.Core
             if (!AnswerMatcher.IsMatch(input, riddle.acceptedAnswers)) return TargetAnswerResult.Wrong;
 
             Progress.solvedTargetIds.Add(riddle.targetId);
+            Progress.lastSolvedTargetId = riddle.targetId;
             Progress.score += riddle.points;
             return TargetAnswerResult.Correct;
         }
