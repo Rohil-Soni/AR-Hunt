@@ -83,7 +83,8 @@ namespace ARHunt.AR
                     if (gameState.Session.IsTargetSolved(targetId))
                     {
                         result = ScanResult.NoRiddleForTarget;
-                        message = "Already solved. Find the next target.";
+                        gameState.ShowSolvedTarget(riddle, target.transform); // its celebration + clue reappear on the sign
+                        message = "Already solved. Its clue is on the sign; keep it in view.";
                     }
                     else
                     {

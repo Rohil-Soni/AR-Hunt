@@ -141,7 +141,7 @@ namespace ARHunt.EditorTools
             foreach (var p in new[] { "RiddleText", "Feedback", "AnswerInput", "SubmitButton", "BackButton", "Title" }) Go(rd + p)?.SetActive(false);
             Go(rd + "Success")?.SetActive(true);
             Text(rd + "Success/Points", "+10 POINTS");
-            Text(rd + "Success/CluePill/Clue", "<size=80%><color=#F2C46D>NEXT CLUE</color></size>\nNear the ____ (placeholder clue for Cafe_3; edit it in ZoneDatabase)");
+            Text(rd + "Success/CluePill/Clue", "<size=80%><color=#F2C46D>YOUR NEXT CLUE IS WAITING</color></size>\nTap CONTINUE, then point your camera at this sign again to reveal it.");
             Shot("4b_riddle_correct");
             foreach (var p in new[] { "RiddleText", "Feedback", "AnswerInput", "SubmitButton", "BackButton", "Title" }) Go(rd + p)?.SetActive(true);
             Go(rd + "Success")?.SetActive(false);

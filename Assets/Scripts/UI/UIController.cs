@@ -104,6 +104,7 @@ namespace ARHunt.UI
             {
                 gameState.StateChanged += Refresh;
                 gameState.ProgressChanged += RefreshProgress;
+                gameState.ClueRevealed += RefreshHint;
             }
             if (scanController != null) scanController.Scanned += OnScanned;
 
@@ -126,6 +127,7 @@ namespace ARHunt.UI
             {
                 gameState.StateChanged -= Refresh;
                 gameState.ProgressChanged -= RefreshProgress;
+                gameState.ClueRevealed -= RefreshHint;
             }
             if (scanController != null) scanController.Scanned -= OnScanned;
             foreach (var b in new[] { loginButton, scanButton, backButton, riddleSubmit, masterSubmit, riddleBack, masterBack, continueButton })
@@ -178,10 +180,7 @@ namespace ARHunt.UI
                     SetText(zoneTitle, zone != null ? zone.DisplayNameOrId : "");
                     shownInView = false;
                     inViewChangedAt = -10f;
-                    string clue = gameState.NextClueText;
-                    SetLine(hintText, zone == null ? ""
-                        : clue != null ? "<b>Next clue:</b> " + clue
-                        : "Find any target in this zone and tap SCAN.", clue != null ? Gold : Cream);
+                    RefreshHint();
                     SetLine(trackingText, "Searching for targets...", Warn);
                     break;
                 case GameStateId.Riddle:
@@ -324,10 +323,8 @@ namespace ARHunt.UI
             {
                 case TargetAnswerResult.Correct:
                     SetText(successPoints, $"+{gameState.LastPoints} POINTS");
-                    string clue = gameState.NextClueText;
-                    SetText(successClue, clue == null ? ""
-                        : clue == GameState.MasterUnlockedClue ? clue
-                        : "<size=80%><color=#F2C46D>NEXT CLUE</color></size>\n" + clue);
+                    SetText(successClue, "<size=80%><color=#F2C46D>YOUR NEXT CLUE IS WAITING</color></size>\n" +
+                                         "Tap CONTINUE, then point your camera at this sign again to reveal it.");
                     ShowRiddleSuccess(true);
                     break;
                 case TargetAnswerResult.Wrong:
@@ -340,6 +337,21 @@ namespace ARHunt.UI
                     SetLine(riddleFeedback, "This riddle isn't in your current zone.", Warn);
                     break;
             }
+        }
+
+        /// <summary>Scan screen hint: rescan prompt, then the revealed next clue, else the default instruction.</summary>
+        void RefreshHint()
+        {
+            if (gameState == null || gameState.State != GameStateId.Scanning) return;
+            if (gameState.CurrentZone == null) { SetLine(hintText, "", Cream); return; }
+            if (gameState.IsRescanPending)
+            {
+                SetLine(hintText, "<b>Rescan the sign</b> you just solved to reveal your next clue.", Warn);
+                return;
+            }
+            string clue = gameState.NextClueText;
+            if (clue != null) SetLine(hintText, clue == GameState.MasterUnlockedClue ? clue : "<b>Next clue:</b> " + clue, Gold);
+            else SetLine(hintText, "Find any target in this zone and tap SCAN.", Cream);
         }
 
         /// <summary>Swap the riddle (text, answer, Submit, Back) for the success view, or back.</summary>

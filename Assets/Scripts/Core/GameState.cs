@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ARHunt.AR;
 using ARHunt.Data;
 using UnityEngine;
+using Vuforia;
 
 namespace ARHunt.Core
 {
@@ -24,11 +25,12 @@ namespace ARHunt.Core
 
         public const string MasterUnlockedClue = "All targets here are solved! The master riddle is unlocked.";
 
-        readonly Dictionary<string, GameObject> spawnedRewards = new Dictionary<string, GameObject>();
+        readonly Dictionary<string, ARCelebration> spawnedRewards = new Dictionary<string, ARCelebration>();
         readonly TeamList teams = new TeamList();
         Transform activeTargetTransform;
         TargetRiddle pendingCelebration;
         Transform pendingCelebrationTarget;
+        string rescanPendingTargetId;
         bool appPaused;
         float autosaveTimer;
         bool started;
@@ -61,12 +63,26 @@ namespace ARHunt.Core
             {
                 var zone = CurrentZone;
                 if (zone == null || Session == null) return null;
-                var next = Session.CurrentNextClueTarget;
-                if (next != null)
-                    return string.IsNullOrWhiteSpace(next.locationHint) ? $"Find target {zone.riddles.IndexOf(next) + 1} of {zone.DisplayNameOrId}." : next.locationHint;
-                bool solvedHere = zone.riddles.Exists(r => r.targetId == Session.Progress.lastSolvedTargetId);
-                return solvedHere && Session.IsMasterReady ? MasterUnlockedClue : null;
+                var last = zone.riddles.Find(r => r.targetId == Session.Progress.lastSolvedTargetId);
+                return last == null ? null : ClueAfter(last);
             }
+        }
+
+        /// <summary>True after a correct answer until the solved sign is seen again (its celebration and clue appear).</summary>
+        public bool IsRescanPending => rescanPendingTargetId != null;
+
+        /// <summary>The solved target's celebration became visible: the next clue is revealed.</summary>
+        public event Action ClueRevealed;
+
+        /// <summary>Clue shown after solving <paramref name="solved"/>: the next unsolved target's hint, or the master riddle message.</summary>
+        public string ClueAfter(TargetRiddle solved)
+        {
+            var zone = CurrentZone;
+            if (zone == null || solved == null || Session == null) return null;
+            var next = Session.NextClueTarget(zone, solved.targetId);
+            if (next != null)
+                return string.IsNullOrWhiteSpace(next.locationHint) ? $"Find target {zone.riddles.IndexOf(next) + 1} of {zone.DisplayNameOrId}." : next.locationHint;
+            return Session.IsMasterReady ? MasterUnlockedClue : null;
         }
 
         /// <summary>Score, solved targets or zones changed.</summary>
@@ -150,6 +166,7 @@ namespace ARHunt.Core
             if (!IsInZone) return;
             ActiveRiddle = null;
             activeTargetTransform = null;
+            rescanPendingTargetId = null;
             SetState(GameStateId.Map);
         }
 
@@ -167,7 +184,11 @@ namespace ARHunt.Core
         {
             if (State != GameStateId.Riddle) return;
             // Play the AR celebration now that the dialog no longer covers the camera feed.
-            if (pendingCelebration != null) SpawnReward(pendingCelebration, pendingCelebrationTarget);
+            if (pendingCelebration != null)
+            {
+                rescanPendingTargetId = pendingCelebration.targetId;
+                SpawnReward(pendingCelebration, pendingCelebrationTarget);
+            }
             pendingCelebration = null;
             pendingCelebrationTarget = null;
             ActiveRiddle = null;
@@ -187,6 +208,7 @@ namespace ARHunt.Core
                 LastPoints = ActiveRiddle.points;
                 pendingCelebration = ActiveRiddle;
                 pendingCelebrationTarget = activeTargetTransform;
+                RefreshCelebrationClues();
                 Save();
                 ProgressChanged?.Invoke();
             }
@@ -215,7 +237,7 @@ namespace ARHunt.Core
         public void ResetProgress()
         {
             ProgressStore.Clear();
-            foreach (var r in spawnedRewards.Values) if (r != null) Destroy(r);
+            foreach (var r in spawnedRewards.Values) if (r != null) Destroy(r.gameObject);
             spawnedRewards.Clear();
             Session = new HuntSession(database);
             ActiveRiddle = null;
@@ -225,31 +247,56 @@ namespace ARHunt.Core
 
         // ---------- helpers ----------
 
-        /// <summary>AR celebration (and the optional extra reward prefab) on the solved target, once.</summary>
+        /// <summary>
+        /// A solved target was scanned again (e.g. after an app restart): make sure its celebration exists;
+        /// it reveals itself while the target is tracked.
+        /// </summary>
+        public void ShowSolvedTarget(TargetRiddle riddle, Transform target)
+        {
+            if (riddle == null || target == null || !Session.IsTargetSolved(riddle.targetId)) return;
+            SpawnReward(riddle, target);
+        }
+
+        static string PlaqueClue(string clue) =>
+            string.IsNullOrEmpty(clue) ? "" : clue == MasterUnlockedClue ? clue : "<size=80%><color=#F2C46D>NEXT CLUE</color></size>\n" + clue;
+
+        /// <summary>
+        /// AR celebration (and the optional extra reward prefab) on the solved target, once. It follows the
+        /// target's live tracking and appears when the sign is (re)scanned.
+        /// </summary>
         void SpawnReward(TargetRiddle riddle, Transform target)
         {
-            if (target == null) return;
+            if (target == null || celebrationPrefab == null) return;
             if (spawnedRewards.TryGetValue(riddle.targetId, out var existing) && existing != null) return;
 
-            GameObject root = null;
-            if (celebrationPrefab != null)
-            {
-                var celebration = Instantiate(celebrationPrefab, target, false);
-                celebration.transform.localPosition = riddle.rewardLocalOffset;
-                celebration.transform.localRotation = Quaternion.identity;
-                celebration.transform.localScale = Vector3.one * Mathf.Max(0.1f, riddle.rewardScale);
-                string clue = NextClueText;
-                celebration.Play(arCamera, $"SOLVED!  +{riddle.points}",
-                    clue == null ? "" : clue == MasterUnlockedClue ? clue : "NEXT CLUE\n" + clue);
-                root = celebration.gameObject;
-            }
+            var celebration = Instantiate(celebrationPrefab, target, false);
+            celebration.transform.localPosition = riddle.rewardLocalOffset;
+            celebration.transform.localRotation = Quaternion.identity;
+            celebration.transform.localScale = Vector3.one * Mathf.Max(0.1f, riddle.rewardScale);
             if (riddle.rewardPrefab != null)
             {
-                var reward = Instantiate(riddle.rewardPrefab, root != null ? root.transform : target, false);
+                var reward = Instantiate(riddle.rewardPrefab, celebration.transform, false);
                 reward.SetActive(true);
-                if (root == null) root = reward;
             }
-            if (root != null) spawnedRewards[riddle.targetId] = root;
+            celebration.Revealed += c => OnCelebrationRevealed(riddle.targetId);
+            celebration.Play(arCamera, target.GetComponent<ObserverBehaviour>(), $"SOLVED!  +{riddle.points}", PlaqueClue(ClueAfter(riddle)));
+            spawnedRewards[riddle.targetId] = celebration;
+        }
+
+        void OnCelebrationRevealed(string targetId)
+        {
+            if (rescanPendingTargetId != targetId) return;
+            rescanPendingTargetId = null;
+            ClueRevealed?.Invoke();
+        }
+
+        /// <summary>Clues depend on what is solved, so refresh every plaque in the current zone.</summary>
+        void RefreshCelebrationClues()
+        {
+            var zone = CurrentZone;
+            if (zone == null) return;
+            foreach (var r in zone.riddles)
+                if (r != null && spawnedRewards.TryGetValue(r.targetId, out var c) && c != null) c.SetClue(PlaqueClue(ClueAfter(r)));
         }
 
         void SetState(GameStateId next, bool force = false)

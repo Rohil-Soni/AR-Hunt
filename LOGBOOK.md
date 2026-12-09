@@ -195,3 +195,15 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Open questions / follow-ups: Rohil writes the 28 real `locationHint` texts in `Assets/Data/ZoneDatabase.asset` and orders each zone's riddles along a sensible walking route. Should the master riddle also get a success view?
 - Verified by: Edit Mode 33 / 33 (3 new clue-chain tests); Run All Checks: only the known content items; previews of the AR celebration, the success view and the HUD clue reviewed; development APK built. Not yet checked on a phone (particles and URP materials are only truly checked on the device).
 - Git: issue #31, branch `step/B6-celebration-clues`, PR #32 (squash-merged; #31 stays open for the real clues and the phone test).
+
+### [Step B / B6b] Rescan to reveal the clue; the celebration follows its target's tracking: partial (waiting on Rohil's phone test)
+- Why (Rohil, 2026-12-10, phone test): after a solved riddle the message should be "rescan the object", then the clue text should appear; and the tracking of the object just solved looked wrong.
+- Cause of the tracking problem: Vuforia's `DefaultObserverEventHandler` enables or disables a target's child renderers only at found / lost events. The celebration was created after the last event, so it showed even when the target was lost (frozen at the last pose) and drifted under extended tracking.
+- What changed:
+  - `ARCelebration` follows its target's live status: visible while `TRACKED`, or within 1.5 s of dropping to `EXTENDED_TRACKED`; hidden otherwise. Every frame it overrides Vuforia's toggling. Each time it becomes visible it replays the pop and confetti and raises `Revealed`. `Play(camera, observer, title, clue)`; `SetClue`.
+  - `GameState`: after CONTINUE, a rescan is pending for the solved target (`IsRescanPending`) until its celebration is revealed (`ClueRevealed`); leaving the zone clears it. `ClueAfter(riddle)` computes each plaque's clue. `RefreshCelebrationClues()` keeps every plaque in the zone up to date as more targets are solved, so an older plaque never points at a solved target. `ShowSolvedTarget()` respawns a missing celebration (e.g. after an app restart).
+  - UI: the success view says "YOUR NEXT CLUE IS WAITING: tap CONTINUE, then point your camera at this sign again to reveal it" (the clue is no longer shown in the dialog). The scan hint shows "Rescan the sign you just solved to reveal your next clue" (amber), then "Next clue: …" (gold) once revealed.
+  - `ScanController`: scanning an already-solved target respawns or reveals its celebration ("Already solved. Its clue is on the sign; keep it in view.").
+- Decisions locked in: the clue is revealed in AR on the solved sign and then repeated in the hint box. If the sign is still in view at CONTINUE, the reveal happens at once.
+- Verified by: compile with 0 errors; Run All Checks: only the known content items; Edit Mode 33 / 33; success-view preview reviewed; development APK built. The tracking behaviour can only be confirmed on the phone.
+- Git: issue #31, branch `step/B6b-rescan-reveal`, PR #33 (squash-merged; #31 stays open).
