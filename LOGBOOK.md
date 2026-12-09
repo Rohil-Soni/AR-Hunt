@@ -60,3 +60,14 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Open questions / follow-ups: `ProgressManager.TriggerMasterRiddle` still uses `FindObjectOfType<LocationRiddleManager>` (Phase 2 removes it). Untested on a phone: does Vuforia finish initialising while `VuforiaBehaviour` is disabled from the first frame, and does `OnVuforiaStarted` fire on each re-enable?
 - Verified by: all scripts in `Assets/Scripts` compile against the Unity 6000.3.23f1, uGUI and Vuforia 11.4.4 DLLs, with and without `UNITY_EDITOR`, with no errors. No `arCamera` or `FindObjectsOfType` left in the AR code. Still to check: Rohil's wiring and the phone test.
 - Git: issue #11, branch `step/1.2-camera-and-scan`, PR #12 (squash-merged; issue stays open for wiring and phone test).
+
+### [Phase 1 / Step 1.3] Correct zone wiring for now (B2, B3 part 1): partial (waiting on Rohil's `Fountian` fix and zone test)
+- What changed: `ARGameManager`: no zone is loaded at start (the `TestZone` call is removed); `SwitchLocationZone` matches names case-insensitively and trims them, and logs every valid zone name when nothing matches; new `HasActiveZone`. `ScanController`: with no active zone it logs a warning and shows "Pick a zone on the map first." New `Assets/Scripts/Editor/ZoneWiringCheck.cs` (menu **AR-Hunt > Validate Zones**).
+- Decisions locked in: until Phase 2, only a map button sets the active zone.
+- Deviations from the plan:
+  - The guide's Rohil step "add `Btn_ScanObject.SetActive` to `Btn_Cafe`" is dropped: since 1.2, `EnterZoneView` shows the scan button for every zone.
+  - A no-zone scan returns `ScanResult.NothingTracked`. The guide defines only three results, and it opens no popup.
+  - Validate Zones also flags buttons that call `EnterZoneView` without `SwitchLocationZone`. That is how it reports `Btn_Final` ("no zone").
+- Open questions / follow-ups: expected warnings after Rohil's fix are `Chota_mandir` with no button and `Btn_Final` with no zone; Phase 2 fixes both (map built from `ZoneDatabase`). Until the 1.2 wiring is done, `Btn_Final` won't be flagged, because it doesn't call `EnterZoneView` yet.
+- Verified by: all scripts compile against the Unity 6000.3.23f1, uGUI and Vuforia 11.4.4 DLLs, with and without `UNITY_EDITOR`, with no errors. Expected Validate Zones result on the current scene: `Btn_Fountain` "Fountian" matches no zone; `Fountain` and `Chota_mandir` have no button. Still to check: Rohil runs it in Unity and tests each zone.
+- Git: issue #13, branch `step/1.3-zone-wiring`, PR #14 (squash-merged; issue stays open for the `Fountian` fix and zone test).
