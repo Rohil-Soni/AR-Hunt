@@ -11,8 +11,8 @@ namespace ARHunt.EditorTools
 {
     /// <summary>
     /// AR-Hunt > Validate Zones: checks Assets/Data/ZoneDatabase.asset (ids, Final zone, answers,
-    /// master riddles) and, in the open scene, that every zone has a map button and GameState uses
-    /// this database.
+    /// master riddles) and, in the open scene, that GameState uses this database and the UI is wired.
+    /// Map rows are generated from the database at runtime, so every zone always has a button.
     /// </summary>
     public static class ZoneWiringCheck
     {
@@ -70,21 +70,13 @@ namespace ARHunt.EditorTools
             if (states.Length != 1) problems.Add($"Expected exactly 1 GameState in the open scene, found {states.Length}.");
             else if (states[0].Database != db) problems.Add("GameState does not use Assets/Data/ZoneDatabase.asset.");
 
-            var bridges = UnityEngine.Object.FindObjectsByType<LegacyUIBridge>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            if (bridges.Length == 1)
+            var uis = UnityEngine.Object.FindObjectsByType<UIController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (uis.Length != 1) problems.Add($"Expected exactly 1 UIController in the open scene, found {uis.Length}. Run AR-Hunt > Setup > Build UI.");
+            else
             {
-                var bound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var list = new SerializedObject(bridges[0]).FindProperty("zoneButtons");
-                for (int i = 0; i < list.arraySize; i++)
-                {
-                    var item = list.GetArrayElementAtIndex(i);
-                    string zoneId = item.FindPropertyRelative("zoneId").stringValue;
-                    if (item.FindPropertyRelative("button").objectReferenceValue == null) problems.Add($"Map button for '{zoneId}' is missing.");
-                    if (!ids.Contains(zoneId) && zoneId != "Final") problems.Add($"Map button points at unknown zone '{zoneId}'.");
-                    bound.Add(zoneId);
-                }
-                foreach (var id in ids)
-                    if (!bound.Contains(id)) problems.Add($"Zone '{id}' has no map button.");
+                var so = new SerializedObject(uis[0]);
+                foreach (var field in new[] { "gameState", "zoneRowTemplate", "zoneListContent", "riddleBody", "riddleInput", "masterInput", "scanButton" })
+                    if (so.FindProperty(field)?.objectReferenceValue == null) problems.Add($"UIController.{field} is not set. Run AR-Hunt > Setup > Build UI.");
             }
 
             summary = $"Zones: {string.Join(", ", ids)}.";

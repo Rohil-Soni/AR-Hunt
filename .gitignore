@@ -129,3 +129,6 @@ InitTestScene*.unity*
 
 # Test runner output written into Resources during test runs
 /Assets/Resources/PerformanceTestRun*.json*
+
+# UI preview renders (AR-Hunt > Preview UI Screens)
+/ui-preview/

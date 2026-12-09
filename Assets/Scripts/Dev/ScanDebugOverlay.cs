@@ -3,7 +3,7 @@ using System.Text;
 using ARHunt.AR;
 using ARHunt.Core;
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 
 namespace ARHunt.Dev
 {
@@ -15,7 +15,7 @@ namespace ARHunt.Dev
     /// </summary>
     public class ScanDebugOverlay : MonoBehaviour
     {
-        [SerializeField] Text output;
+        [SerializeField] TMP_Text output;
         [SerializeField] GameState gameState;
         [SerializeField] ARSessionController session;
         [SerializeField] TargetRegistry registry;
