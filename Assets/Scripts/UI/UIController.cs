@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using ARHunt.AR;
 using ARHunt.Core;
@@ -16,7 +15,6 @@ namespace ARHunt.UI
     /// </summary>
     public class UIController : MonoBehaviour
     {
-        const float CorrectAutoCloseSeconds = 2f;
         const float TrackingDebounceSeconds = 0.5f;
 
         public static readonly Color Gold = new Color(0.95f, 0.77f, 0.43f);
@@ -69,6 +67,11 @@ namespace ARHunt.UI
         [SerializeField] TMP_InputField riddleInput;
         [SerializeField] Button riddleSubmit;
         [SerializeField] Button riddleBack;
+        [Tooltip("Shown instead of the riddle after a correct answer.")]
+        [SerializeField] GameObject riddleSuccess;
+        [SerializeField] TMP_Text successPoints;
+        [SerializeField] TMP_Text successClue;
+        [SerializeField] Button continueButton;
 
         [Header("Master riddle dialog")]
         [SerializeField] TMP_Text masterTitle;
@@ -83,7 +86,6 @@ namespace ARHunt.UI
         [SerializeField] TMP_Text victoryDetails;
 
         readonly List<ZoneRow> rows = new List<ZoneRow>();
-        Coroutine autoClose;
         float timerRefresh;
         bool shownInView;
         float inViewChangedAt;
@@ -109,6 +111,7 @@ namespace ARHunt.UI
             Listen(scanButton, () => scanController?.Scan());
             Listen(backButton, () => gameState.BackToMap());
             Listen(riddleSubmit, OnRiddleSubmit);
+            Listen(continueButton, () => gameState.CloseRiddle());
             Listen(masterSubmit, OnMasterSubmit);
             Listen(riddleBack, () => SetLine(riddleFeedback, "You can't go back until you solve this riddle.", Warn));
             Listen(masterBack, () => SetLine(masterFeedback, "You can't go back until you solve the master riddle.", Warn));
@@ -125,7 +128,7 @@ namespace ARHunt.UI
                 gameState.ProgressChanged -= RefreshProgress;
             }
             if (scanController != null) scanController.Scanned -= OnScanned;
-            foreach (var b in new[] { loginButton, scanButton, backButton, riddleSubmit, masterSubmit, riddleBack, masterBack })
+            foreach (var b in new[] { loginButton, scanButton, backButton, riddleSubmit, masterSubmit, riddleBack, masterBack, continueButton })
                 if (b != null) b.onClick.RemoveAllListeners();
             foreach (var f in new[] { teamInput, riddleInput, masterInput })
                 if (f != null) f.onSubmit.RemoveAllListeners();
@@ -145,7 +148,6 @@ namespace ARHunt.UI
 
         void Refresh(GameStateId state)
         {
-            if (autoClose != null) { StopCoroutine(autoClose); autoClose = null; }
 
             bool inZone = gameState.IsInZone;
             bool dialog = state == GameStateId.Riddle || state == GameStateId.MasterRiddle;
@@ -176,9 +178,10 @@ namespace ARHunt.UI
                     SetText(zoneTitle, zone != null ? zone.DisplayNameOrId : "");
                     shownInView = false;
                     inViewChangedAt = -10f;
-                    SetLine(hintText, zone != null
-                        ? $"{gameState.Session.SolvedCountInZone(zone)} of {zone.RequiredSolveCount} solved here. Find a target and tap SCAN."
-                        : "", Cream);
+                    string clue = gameState.NextClueText;
+                    SetLine(hintText, zone == null ? ""
+                        : clue != null ? "<b>Next clue:</b> " + clue
+                        : "Find any target in this zone and tap SCAN.", clue != null ? Gold : Cream);
                     SetLine(trackingText, "Searching for targets...", Warn);
                     break;
                 case GameStateId.Riddle:
@@ -271,6 +274,7 @@ namespace ARHunt.UI
             if (riddle == null) return;
             SetText(riddleTitle, string.IsNullOrWhiteSpace(riddle.title) ? "Riddle" : riddle.title);
             SetText(riddleBody, riddle.text);
+            ShowRiddleSuccess(false);
             if (riddleScroll != null) riddleScroll.verticalNormalizedPosition = 1f;
             SetLine(riddleFeedback, "Type your answer and tap Submit.", Cream);
             if (riddleInput != null) riddleInput.text = "";
@@ -319,11 +323,12 @@ namespace ARHunt.UI
             switch (gameState.SubmitTargetAnswer(input))
             {
                 case TargetAnswerResult.Correct:
-                    SetLine(riddleFeedback, gameState.Session.IsMasterReady
-                        ? "Correct! That was the last one here. The master riddle is next..."
-                        : "Correct! Reward unlocked. Find the next target.", Good);
-                    if (riddleSubmit != null) riddleSubmit.interactable = false;
-                    autoClose = StartCoroutine(CloseRiddleAfter(CorrectAutoCloseSeconds));
+                    SetText(successPoints, $"+{gameState.LastPoints} POINTS");
+                    string clue = gameState.NextClueText;
+                    SetText(successClue, clue == null ? ""
+                        : clue == GameState.MasterUnlockedClue ? clue
+                        : "<size=80%><color=#F2C46D>NEXT CLUE</color></size>\n" + clue);
+                    ShowRiddleSuccess(true);
                     break;
                 case TargetAnswerResult.Wrong:
                     SetLine(riddleFeedback, string.IsNullOrWhiteSpace(input) ? "Type an answer first." : "Not quite. Try again.", Bad);
@@ -337,11 +342,16 @@ namespace ARHunt.UI
             }
         }
 
-        IEnumerator CloseRiddleAfter(float seconds)
+        /// <summary>Swap the riddle (text, answer, Submit, Back) for the success view, or back.</summary>
+        void ShowRiddleSuccess(bool success)
         {
-            yield return new WaitForSecondsRealtime(seconds);
-            autoClose = null;
-            gameState.CloseRiddle();
+            SetActive(riddleSuccess, success);
+            if (riddleScroll != null) SetActive(riddleScroll.gameObject, !success);
+            SetActive(riddleFeedback, !success);
+            SetActive(riddleInput, !success);
+            SetActive(riddleSubmit, !success);
+            SetActive(riddleBack, !success);
+            SetActive(riddleTitle, !success);
         }
 
         void OnMasterSubmit()

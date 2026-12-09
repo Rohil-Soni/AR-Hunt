@@ -358,12 +358,29 @@ namespace ARHunt.EditorTools
             var input = MakeInput(panel, "AnswerInput", "Your answer", Bottom, new Vector2(0, 275), new Vector2(880, 160));
             Ref(prefix + "Input", input);
             Ref(prefix + "Submit", MakeButton(panel, "SubmitButton", "SUBMIT", Bottom, new Vector2(0, 75), new Vector2(620, 170), ButtonSize + 2));
+            if (prefix == "riddle") BuildRiddleSuccess(panel, Ref);
 
             var lift = panel.gameObject.AddComponent<KeyboardLift>();
             lift.keepVisible = (RectTransform)input.transform;
 
             Ref(prefix == "riddle" ? "riddleDialog" : "masterDialog", container.gameObject);
             container.gameObject.SetActive(false);
+        }
+
+        /// <summary>Shown in the riddle dialog after a correct answer: CORRECT!, points, next clue, CONTINUE.</summary>
+        static void BuildRiddleSuccess(RectTransform panel, System.Action<string, Object> Ref)
+        {
+            var group = Stretch(Node("Success", panel));
+            Label(Place(Node("Correct", group), Top, new Vector2(0, -250), new Vector2(860, 210)), heading, "CORRECT!", 124, 70, UIController.Good, TextAlignmentOptions.Center);
+            Ref("successPoints", Label(Place(Node("Points", group), Top, new Vector2(0, -450), new Vector2(860, 110)), heading, "+10 POINTS", 66, 40, UIController.Gold, TextAlignmentOptions.Center));
+
+            var cluePill = Place(Node("CluePill", group), Center, new Vector2(0, -60), new Vector2(860, 560));
+            Img(cluePill, roundSprite, new Color(0f, 0f, 0f, 0.35f), false).type = Image.Type.Sliced;
+            Ref("successClue", Label(Stretch(Node("Clue", cluePill), 40, 30, 40, 30), body, "", 46, 30, UIController.Cream, TextAlignmentOptions.Center));
+
+            Ref("continueButton", MakeButton(group, "ContinueButton", "CONTINUE", Bottom, new Vector2(0, 75), new Vector2(660, 170), ButtonSize + 2));
+            Ref("riddleSuccess", group.gameObject);
+            group.gameObject.SetActive(false);
         }
 
         static RectTransform FramedPanel(RectTransform parent, string name, Vector2 size)

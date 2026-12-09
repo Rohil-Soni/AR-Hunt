@@ -25,9 +25,10 @@ MonoBehaviour:
         neend mein soyi hai kisi ki taqdeer.'
       acceptedAnswers:
       - Steganography
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 1.1, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Nehru; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 1, z: 0}
+      rewardScale: 1.6
       points: 10
     - targetId: Nehru_2
       title: Riddle - 2
@@ -37,9 +38,10 @@ MonoBehaviour:
         andar, uski har chaal pe likhta hoon naam.'
       acceptedAnswers:
       - Honeypot
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Nehru_2; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Nehru_3
       title: Riddle - 3
@@ -49,18 +51,20 @@ MonoBehaviour:
         si jagah mein poori bheed ki yaad rakhi sahi.'
       acceptedAnswers:
       - Bloom filter
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Nehru_3; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Nehru_4
       title: Riddle - 4
       text: 2, 3, 5, 9, 17, 33, ?
       acceptedAnswers:
       - 65
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Nehru_4; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     masterRiddleText: 'Dil ko mila tha mauka par ghadi ne diya tha dhoka,
 
@@ -88,9 +92,11 @@ MonoBehaviour:
         pura bharosa ho gaya, phir bhi kuch na tumne dekha.'
       acceptedAnswers:
       - ZKP
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Chota_mandir_1; edit it in
+        ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Chota_mandir_2
       title: Riddle - 2
@@ -100,18 +106,22 @@ MonoBehaviour:
         bata dun, kiska main jawab hoon.'
       acceptedAnswers:
       - Rainbow table
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Chota_mandir_2; edit it in
+        ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Chota_mandir_3
       title: Riddle - 3
       text: 4, 6, 9, 14, 23, 40, ?
       acceptedAnswers:
       - 73
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Chota_mandir_3; edit it in
+        ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Chota_mandir_4
       title: Riddle - 4
@@ -119,9 +129,11 @@ MonoBehaviour:
         ages add up to 63, how old is A?
       acceptedAnswers:
       - 36
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Chota_mandir_4; edit it in
+        ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     masterRiddleText: 'Gufa ye kehke gehri hai, iska na koi pehra hai,
 
@@ -146,9 +158,10 @@ MonoBehaviour:
         dastak par bas deewar hi tumhe milegi.'
       acceptedAnswers:
       - Port knocking
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Cafe_1; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Cafe_2
       title: Riddle - 2
@@ -158,9 +171,10 @@ MonoBehaviour:
         kisi ko na pata, bas agla padav pyaare.'
       acceptedAnswers:
       - Onion routing
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Cafe_2; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Cafe_3
       title: Riddle - 3
@@ -170,18 +184,20 @@ MonoBehaviour:
         toh samjho kuch bharam hai.'
       acceptedAnswers:
       - Parity bit
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Cafe_3; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Cafe_4
       title: Riddle - 4
       text: J, F, M, A, M, J, ?
       acceptedAnswers:
       - J
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Cafe_4; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     masterRiddleText: 'Karne apna ullu seedha beech bazaar mein aaye ho,
 
@@ -201,18 +217,20 @@ MonoBehaviour:
       text: I have keys but open no doors, and a space but no room. What am I?
       acceptedAnswers:
       - Keyboard
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Acdemic_1; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Acdemic_2
       title: Riddle - 2
       text: I have a mouth but never speak, and a tail but never wag. What am I?
       acceptedAnswers:
       - Mouse
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Acdemic_2; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Acdemic_3
       title: Riddle - 3
@@ -222,9 +240,10 @@ MonoBehaviour:
         anjaani se pehchaan chhupa leta hoon.'
       acceptedAnswers:
       - Salting
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Acdemic_3; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Acdemic_4
       title: Riddle - 4
@@ -232,18 +251,20 @@ MonoBehaviour:
         me and I respond. What am I?
       acceptedAnswers:
       - Screen
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Acdemic_4; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Acdemic_5
       title: Riddle - 5
       text: 2, 12, 36, 80, 150, ?
       acceptedAnswers:
       - 252
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Acdemic_5; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     masterRiddleText: 'Romeo ne mash mein peeche ki basho mein kal jo kabootar udaya,
 
@@ -268,9 +289,10 @@ MonoBehaviour:
         robots. 3. No hacker is a robot. Which conclusion is correct ?'
       acceptedAnswers:
       - 2
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for CDC_1; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: CDC_2
       title: Riddle - 2
@@ -293,9 +315,10 @@ MonoBehaviour:
         second from the right end ?'
       acceptedAnswers:
       - B
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for CDC_2; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: CDC_3
       title: Riddle - 3
@@ -305,9 +328,10 @@ MonoBehaviour:
         jaun main, par asli ko kuch nahi hone deta hoon.'
       acceptedAnswers:
       - Digital twin
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for CDC_3; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: CDC_4
       title: Riddle - 4
@@ -315,9 +339,10 @@ MonoBehaviour:
         I'm the trick that made it possible. What am I?
       acceptedAnswers:
       - Email
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for CDC_4; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     masterRiddleText: 'College ki aan, college ki shaan,
 
@@ -340,9 +365,10 @@ MonoBehaviour:
         doosre ne thaama, yahi meri khoobi saathi.'
       acceptedAnswers:
       - Mesh network
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Fountain_1; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Fountain_2
       title: Riddle - 2
@@ -352,9 +378,10 @@ MonoBehaviour:
         andar, bahar tak na pahunche bhay.'
       acceptedAnswers:
       - Sandbox
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Fountain_2; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Fountain_3
       title: Riddle - 3
@@ -362,9 +389,10 @@ MonoBehaviour:
         and I never fully wash away. What am I?
       acceptedAnswers:
       - Footprint
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Fountain_3; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     masterRiddleText: 'Moon mein ek devdar bina koi cent,
 
@@ -389,9 +417,10 @@ MonoBehaviour:
         is meant to be safe. What am I?
       acceptedAnswers:
       - Padlock
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Delhi_1; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Delhi_2
       title: Riddle - 2
@@ -399,9 +428,10 @@ MonoBehaviour:
         What am I?
       acceptedAnswers:
       - Botnet
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Delhi_2; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Delhi_3
       title: Riddle - 3
@@ -409,18 +439,20 @@ MonoBehaviour:
         son." Who is he to Meera?
       acceptedAnswers:
       - Nephew
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Delhi_3; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     - targetId: Delhi_4
       title: Riddle - 4
       text: If CYBER is coded as FBEHU, how is QUEST coded?
       acceptedAnswers:
       - TXHVW
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
+      locationHint: Near the ____ (placeholder clue for Delhi_4; edit it in ZoneDatabase)
+      rewardPrefab: {fileID: 0}
+      rewardLocalOffset: {x: 0, y: 0.02, z: 0}
+      rewardScale: 1
       points: 10
     masterRiddleText: 'Logo mein bas doer ke ye SartaaZ hai,
 
