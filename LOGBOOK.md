@@ -163,3 +163,22 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Deviations from the plan: B2's data-driven map rows were done in B1, because the map labels were part of the text-size problem. B2 stays open for phone verification and any polish.
 - Verified by: batch build of the UI; previews reviewed (all six screens; labels inside buttons; the longest riddle fully readable); **Run All Checks**: no UI problems (only the known content items); Edit Mode tests 30 / 30; development APK built with BuildApk. Not yet checked on a phone.
 - Git: issue #22, branch `step/B1-ui-kit`, PR (squash-merged; issue stays open for the phone check).
+
+### [Content] Remove look-alike targets Cafe_5 and CDC_5: done
+- Why: Rohil (2026-12-09) found that `Cafe_4` and `Cafe_5` overlap ("remove Cafe_5 and check this for other places too").
+- Check: ORB feature matching with a RANSAC homography over all 30 target images. Exactly two look-alike pairs: `Cafe_4` / `Cafe_5` (1287 inliers, identical picture) and `CDC_5` / `Fountain_1` (65 inliers, the same Admission Cell sign). Every other pair has 16 or fewer (noise).
+- What changed: riddles `Cafe_5` and `CDC_5` removed (Cafe and CDC have 4 riddles each); their scene objects `ImageTarget (7)` and `ImageTarget (25)` removed; `TargetRegistry` recollected (28 targets). New `ZoneDatabase.retiredTargets` = `Chota_mandir_5`, `Cafe_5`, `CDC_5`: deliberately unused database names. Validate Targets doesn't flag them, but does flag one that still has a riddle or a scene object, and leaves them out of the look-alike check. The change was made by a one-shot Editor method, deleted afterwards.
+- Decisions locked in: for the Admission Cell pair, `Fountain_1` stays and `CDC_5` goes (CDC keeps 4 riddles, Fountain only had 3, and `CDC_5`'s answer "Folder" was already flagged in B22). Rohil can reverse this.
+- Verified by: Validate Targets shows only the `Chota_madir_3` alias note (28 riddles, 28 scene targets).
+- Git: issue #29, branch `step/B3-checklist`, PR #30 (squash-merged; closes #29).
+
+### [Step B / B3] Checkboxes for solved riddles on the scan screen: partial (waiting on Rohil's phone check)
+- What changed: `UI/RiddleChecklist` + `UI/RiddleBox`: under the tracking line, "SOLVED x / y" (plus "• MASTER RIDDLE NEXT" when the zone is complete) and one box per riddle of the current zone, numbered in riddle order. Solved = gold box with a tick (`Assets/Ui/check.png`, generated); open = dark box with a gold rim and its number. It updates on `ProgressChanged` and on entering a zone. Built by `UiBuilder`; the dev debug block moved down; `UiPreview` shows the checklist.
+- Decisions locked in: the boxes never show riddle text (no spoilers). Map rows still show DONE / GO / LOCKED; the per-zone x/y count on the map is not done yet (B3 follow-up if wanted).
+- Verified by: preview reviewed (2 of 5 ticked); Run All Checks: no UI problems; Edit Mode 30 / 30; development APK built. Not yet checked on a phone.
+- Git: issue #24, branch `step/B3-checklist`, PR #30 (squash-merged; #24 stays open for the phone check).
+
+### [Build] Why interrupted builds wipe the Vuforia key: done
+- Finding: during an Android build, Vuforia moves the license key out of `VuforiaConfiguration.asset` into an auto-generated `Assets/VuforiaLicense.cs` (`GetLicenseKey()`), and restores both at the end. A stopped build leaves the key in that untracked file and the config blank (seen 3 times on 2026-12-09).
+- What changed: `/Assets/VuforiaLicense.cs(.meta)` added to `.gitignore`, so the key can never be committed from it. After a stopped build: delete that file and run `git checkout -- Assets/Resources/VuforiaConfiguration.asset`.
+- Decisions locked in: never stop a running build. Issue #4 (key in a git-ignored file, loaded by `VuforiaLicenseLoader`) remains the real fix.

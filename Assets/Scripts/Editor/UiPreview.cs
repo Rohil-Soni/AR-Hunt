@@ -118,6 +118,12 @@ namespace ARHunt.EditorTools
             Text("Canvas_HUD/SafeArea/HUD/TopBar/ZoneTitle", "Academic Block");
             Text("Canvas_HUD/SafeArea/HUD/TrackingPill/Text", "<color=#78EB78>Target in view: tap SCAN</color>");
             Text("Canvas_HUD/SafeArea/HUD/HintPill/Text", "2 of 5 solved here. Find a target and tap SCAN.");
+            var acad = db.zones.First(z => z.id == "Acdemic");
+            var progress = new ARHunt.Core.HuntProgress { teamName = "TeamAlpha", zoneOrder = new System.Collections.Generic.List<string> { "Acdemic" } };
+            progress.solvedTargetIds.Add(acad.riddles[0].targetId);
+            progress.solvedTargetIds.Add(acad.riddles[1].targetId);
+            root.transform.Find("Canvas_HUD/SafeArea/HUD/Checklist").GetComponent<RiddleChecklist>().Show(acad, new ARHunt.Core.HuntSession(db, progress));
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)root.transform.Find("Canvas_HUD/SafeArea/HUD/Checklist/Boxes"));
             Text("Canvas_HUD/SafeArea/HUD/Debug", "<color=#5f5>SCANNING: ON</color>  state Scanning  camera ON\nVuforia init NONE, initialised True, running True\ntargets 30, events 12, last Acdemic_3 TRACKED/NORMAL\nin view: Acdemic_3(T)  best Acdemic_3\nzone Acdemic: Acdemic_1 (done), Acdemic_2 (done), Acdemic_3, Acdemic_4, Acdemic_5\nlast scan Matched: Target found!");
             Shot("3_hud");
 

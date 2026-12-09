@@ -110,8 +110,8 @@ namespace ARHunt.EditorTools
 
             var coveredDbNames = new HashSet<string>(riddleIds.Select(id => aliasOf.TryGetValue(id, out var a) ? a : id), StringComparer.Ordinal);
             foreach (var name in dbTargets.Keys.OrderBy(n => n))
-                if (!coveredDbNames.Contains(name))
-                    problems.Add($"Database target '{name}' has no riddle.");
+                if (!coveredDbNames.Contains(name) && !zoneDb.IsRetired(name))
+                    problems.Add($"Database target '{name}' has no riddle (add one, or list it in ZoneDatabase.retiredTargets).");
 
             // 3. Scene target objects.
             var sceneNames = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -136,11 +136,20 @@ namespace ARHunt.EditorTools
                 problems.Add($"Target '{kv.Key}' is used by {kv.Value.Count} scene objects: {string.Join(", ", kv.Value)}. Keep one.");
 
             foreach (var name in dbTargets.Keys.OrderBy(n => n))
-                if (!sceneNames.ContainsKey(name))
+            {
+                bool inScene = sceneNames.ContainsKey(name);
+                if (zoneDb.IsRetired(name))
+                {
+                    if (inScene) problems.Add($"Retired target '{name}' still has a scene object; delete it so Vuforia never reports it.");
+                }
+                else if (!inScene)
                     problems.Add($"Database target '{name}' has no scene object, so it can never be tracked.");
+            }
+            foreach (var retired in zoneDb.retiredTargets ?? new List<string>())
+                if (riddleIds.Contains(retired)) problems.Add($"Retired target '{retired}' still has a riddle.");
 
             // 4. Look-alike image targets: Vuforia can confuse them, so one riddle steals another's scan.
-            problems.AddRange(FindLookAlikeImages());
+            problems.AddRange(FindLookAlikeImages(zoneDb));
 
             summary = $"Database targets: {dbTargets.Count}. Riddles: {riddleIds.Count}. Scene target objects: {sceneNames.Values.Sum(v => v.Count)}.";
             return problems;
@@ -162,7 +171,7 @@ namespace ARHunt.EditorTools
         /// Flags image targets whose pictures are (near) identical, using a 256-bit difference hash of
         /// the preview textures. Catches copies, not two different photos of the same sign.
         /// </summary>
-        static List<string> FindLookAlikeImages()
+        static List<string> FindLookAlikeImages(ZoneDatabase zoneDb)
         {
             var result = new List<string>();
             if (!Directory.Exists(TargetTextureFolder)) return result;
@@ -174,7 +183,8 @@ namespace ARHunt.EditorTools
                 try
                 {
                     if (!tex.LoadImage(File.ReadAllBytes(path))) continue;
-                    hashes.Add((Path.GetFileName(path).Replace("_scaled.jpg", ""), DifferenceHash(tex)));
+                    string name = Path.GetFileName(path).Replace("_scaled.jpg", "");
+                    if (!zoneDb.IsRetired(name)) hashes.Add((name, DifferenceHash(tex)));
                 }
                 finally { UnityEngine.Object.DestroyImmediate(tex); }
             }

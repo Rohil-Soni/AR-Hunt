@@ -59,6 +59,7 @@ namespace ARHunt.UI
         [SerializeField] TMP_Text hintText;
         [SerializeField] Button scanButton;
         [SerializeField] Button backButton;
+        [SerializeField] RiddleChecklist checklist;
 
         [Header("Riddle dialog")]
         [SerializeField] TMP_Text riddleTitle;
@@ -199,6 +200,7 @@ namespace ARHunt.UI
             if (gameState == null) return;
             SetText(scoreText, "Score " + gameState.Score);
             if (gameState.State == GameStateId.Map) RefreshMap();
+            if (checklist != null && gameState.IsInZone) checklist.Show(gameState.CurrentZone, gameState.Session);
         }
 
         // ---------- map ----------

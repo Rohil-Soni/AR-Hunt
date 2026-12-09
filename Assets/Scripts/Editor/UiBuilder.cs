@@ -29,6 +29,7 @@ namespace ARHunt.EditorTools
         const string InputSpritePath = "Assets/Ui/inputfield.png";
         const string FrameSpritePath = "Assets/Ui/WhatsApp_Image_2026-10-01_at_2.36.50_AM-removebg-preview.png";
         const string BackgroundSpritePath = "Assets/Ui/WhatsApp Image 2026-09-30 at 4.41.38 PM.jpeg";
+        const string CheckSpritePath = "Assets/Ui/check.png";
         const string HeadingTtfPath = "Assets/Font/Cinzel-Bold.ttf";
         const string HeadingFontPath = "Assets/Font/Cinzel-Bold SDF.asset";
         const string BodyFontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
@@ -252,13 +253,15 @@ namespace ARHunt.EditorTools
             Img(tracking, roundSprite, Shade, false).type = Image.Type.Sliced;
             Ref("trackingText", Label(Stretch(Node("Text", tracking), 24, 8, 24, 8), body, "Searching for targets...", HintSize + 2, 26, UIController.Warn, TextAlignmentOptions.Center));
 
+            Ref("checklist", BuildChecklist(hud));
+
             var debug = Label(Stretch(Node("Debug", hud), 30, 0, 30, 0), body, "", 26, 26, Color.white, TextAlignmentOptions.TopLeft, autoSize: false);
             var drt = debug.rectTransform;
             drt.anchorMin = new Vector2(0, 1);
             drt.anchorMax = new Vector2(1, 1);
             drt.pivot = new Vector2(0.5f, 1);
-            drt.offsetMin = new Vector2(30, -800);
-            drt.offsetMax = new Vector2(-30, -350);
+            drt.offsetMin = new Vector2(30, -1030);
+            drt.offsetMax = new Vector2(-30, -590);
             debug.richText = true;
             debug.outlineWidth = 0.2f;
             debug.outlineColor = new Color32(0, 0, 0, 255);
@@ -272,6 +275,48 @@ namespace ARHunt.EditorTools
             Ref("hud", hud.gameObject);
             hud.gameObject.SetActive(false);
             return debug;
+        }
+
+        /// <summary>"SOLVED x / y" and one checkbox per riddle of the zone, under the tracking line.</summary>
+        static RiddleChecklist BuildChecklist(RectTransform hud)
+        {
+            var pill = Place(Node("Checklist", hud), Top, new Vector2(0, -350), new Vector2(940, 215));
+            Img(pill, roundSprite, Shade, false).type = Image.Type.Sliced;
+            var count = Label(Place(Node("Count", pill), Top, new Vector2(0, -12), new Vector2(880, 62)), heading, "SOLVED 0 / 0", CaptionSize + 2, 22, UIController.Gold, TextAlignmentOptions.Center);
+
+            var row = Place(Node("Boxes", pill), Bottom, new Vector2(0, 18), new Vector2(880, 124));
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 26;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = layout.childControlHeight = false;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+
+            var box = Node("BoxTemplate", row);
+            box.sizeDelta = new Vector2(120, 120);
+            var bg = Img(box, roundSprite, new Color(0.12f, 0.08f, 0.05f, 1f), false);
+            bg.type = Image.Type.Sliced;
+            bg.pixelsPerUnitMultiplier = 0.4f;
+            var outline = box.gameObject.AddComponent<Outline>();
+            outline.effectColor = UIController.Gold;
+            outline.effectDistance = new Vector2(3, -3);
+            var check = Place(Node("Check", box), Center, Vector2.zero, new Vector2(92, 92));
+            Img(check, AssetDatabase.LoadAssetAtPath<Sprite>(CheckSpritePath), new Color(0.25f, 0.14f, 0.05f), false);
+            var number = Label(Stretch(Node("Number", box)), heading, "1", 54, 30, UIController.Cream, TextAlignmentOptions.Center);
+
+            var rb = box.gameObject.AddComponent<RiddleBox>();
+            rb.background = bg;
+            rb.check = check.GetComponent<Image>();
+            rb.number = number;
+            rb.outline = outline;
+            box.gameObject.SetActive(false);
+
+            var list = pill.gameObject.AddComponent<RiddleChecklist>();
+            var so = new SerializedObject(list);
+            so.FindProperty("boxRoot").objectReferenceValue = row;
+            so.FindProperty("boxTemplate").objectReferenceValue = rb;
+            so.FindProperty("countText").objectReferenceValue = count;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return list;
         }
 
         // ======================= dialogs (riddle, master riddle) =======================
@@ -510,6 +555,7 @@ namespace ARHunt.EditorTools
             SetCroppedSprite(InputSpritePath, InputRect, InputBorder);
             SetSprite(FrameSpritePath, Vector4.zero);
             SetSprite(BackgroundSpritePath, Vector4.zero);
+            SetSprite(CheckSpritePath, Vector4.zero);
         }
 
         static void SetSprite(string path, Vector4 border)

@@ -183,15 +183,6 @@ MonoBehaviour:
       rewardLocalOffset: {x: 0, y: 0.25, z: 0}
       rewardScale: 0.2
       points: 10
-    - targetId: Cafe_5
-      title: Riddle - 5
-      text: If 1 October 2026 is a Thursday, what day is 1 January 2027?
-      acceptedAnswers:
-      - Friday
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
-      points: 10
     masterRiddleText: 'Karne apna ullu seedha beech bazaar mein aaye ho,
 
       naye-navele
@@ -328,16 +319,6 @@ MonoBehaviour:
       rewardLocalOffset: {x: 0, y: 0.25, z: 0}
       rewardScale: 0.2
       points: 10
-    - targetId: CDC_5
-      title: Riddle - 5
-      text: I follow every step you take so a virtual object stays exactly where
-        it was placed on your table. What am I?
-      acceptedAnswers:
-      - Folder
-      rewardPrefab: {fileID: 8722070859932200281, guid: 967a70a901ee60ced8bab9ef377472e8, type: 3}
-      rewardLocalOffset: {x: 0, y: 0.25, z: 0}
-      rewardScale: 0.2
-      points: 10
     masterRiddleText: 'College ki aan, college ki shaan,
 
       harsh se baate karna
@@ -459,3 +440,7 @@ MonoBehaviour:
   aliases:
   - databaseName: Chota_madir_3
     targetId: Chota_mandir_3
+  retiredTargets:
+  - Chota_mandir_5
+  - Cafe_5
+  - CDC_5
