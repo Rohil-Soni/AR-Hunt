@@ -33,6 +33,9 @@ public class ARGameManager : MonoBehaviour
 
     public int ActiveRiddleCount => activeRiddleLookup.Count;
 
+    /// <summary>True once a map button has set a valid zone.</summary>
+    public bool HasActiveZone => !string.IsNullOrEmpty(currentActiveZone);
+
     void Awake()
     {
         if (Instance == null) 
@@ -46,16 +49,12 @@ public class ARGameManager : MonoBehaviour
         }
     }
 
-    void Start()
-    {
-        // Automatically load your test zone on startup for quick testing of the circle gesture
-        SwitchLocationZone("TestZone");
-    }
-
     // Call this when the user enters a new location zone to filter memory/search pools
     public void SwitchLocationZone(string zoneName)
     {
-        LocationZone zone = allLocationZones.Find(z => z.zoneName == zoneName);
+        // The active zone is set only by a map button (no zone is loaded at start).
+        LocationZone zone = allLocationZones.Find(z =>
+            string.Equals(z.zoneName, zoneName?.Trim(), System.StringComparison.OrdinalIgnoreCase));
         if (zone.zoneName != null)
         {
             currentActiveZone = zone.zoneName;
@@ -73,7 +72,8 @@ public class ARGameManager : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning($"Zone {zoneName} not found!");
+            var valid = allLocationZones.ConvertAll(z => z.zoneName);
+            Debug.LogWarning($"Zone '{zoneName}' not found. Valid zones: {string.Join(", ", valid)}");
         }
     }
 

@@ -42,7 +42,13 @@ namespace ARHunt.AR
             string targetName = "";
             ScanResult result;
 
-            if (targetRegistry == null || !targetRegistry.TryGetBestTarget(out ObserverBehaviour target))
+            if (ARGameManager.Instance == null || !ARGameManager.Instance.HasActiveZone)
+            {
+                result = ScanResult.NothingTracked;
+                Debug.LogWarning("[ScanController] Scan pressed with no active zone.", this);
+                SetStatus("Pick a zone on the map first.");
+            }
+            else if (targetRegistry == null || !targetRegistry.TryGetBestTarget(out ObserverBehaviour target))
             {
                 result = ScanResult.NothingTracked;
                 SetStatus("No target in view. Point the camera at a target and try again.");
@@ -50,8 +56,7 @@ namespace ARHunt.AR
             else
             {
                 targetName = target.TargetName;
-                if (ARGameManager.Instance != null &&
-                    ARGameManager.Instance.TryGetRiddleForTarget(targetName, out RiddleData riddle))
+                if (ARGameManager.Instance.TryGetRiddleForTarget(targetName, out RiddleData riddle))
                 {
                     result = ScanResult.Matched;
                     SetStatus("Found " + targetName + ".");
