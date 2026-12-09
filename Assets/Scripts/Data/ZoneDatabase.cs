@@ -14,6 +14,11 @@ namespace ARHunt.Data
         [Tooltip("Shuffle the non-final zones per team. The Final zone is always last.")]
         public bool randomiseOrder = true;
         public List<TargetAlias> aliases = new List<TargetAlias>();
+        [Tooltip("Vuforia database names that are deliberately unused (look-alikes, removed riddles). " +
+                 "They have no riddle and no scene object, and the checks don't flag them.")]
+        public List<string> retiredTargets = new List<string>();
+
+        public bool IsRetired(string databaseName) => retiredTargets != null && retiredTargets.Contains(databaseName);
 
         public Zone FinalZone => zones?.Find(z => z != null && z.isFinal);
 

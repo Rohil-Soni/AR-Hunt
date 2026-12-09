@@ -132,3 +132,8 @@ InitTestScene*.unity*
 
 # UI preview renders (AR-Hunt > Preview UI Screens)
 /ui-preview/
+
+# Vuforia writes the license key here during a build and removes it afterwards;
+# an interrupted build leaves it behind. Never commit it.
+/Assets/VuforiaLicense.cs
+/Assets/VuforiaLicense.cs.meta
