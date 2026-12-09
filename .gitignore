@@ -117,3 +117,15 @@ InitTestScene*.unity*
 # AR-Hunt: Vuforia license key lives only on the developer's machine (see docs/SECRETS.md)
 /Assets/Resources/VuforiaLicense.local.txt
 /Assets/Resources/VuforiaLicense.local.txt.meta
+
+# AR-Hunt: real team list stays local (see Assets/StreamingAssets/teams.example.txt)
+/Assets/StreamingAssets/teams.txt
+/Assets/StreamingAssets/teams.txt.meta
+
+# AR-Hunt: built APKs / AABs (local only)
+/apk/
+*.apk
+*.aab
+
+# Test runner output written into Resources during test runs
+/Assets/Resources/PerformanceTestRun*.json*

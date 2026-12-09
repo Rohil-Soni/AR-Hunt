@@ -1,26 +1,23 @@
 using System;
+using ARHunt.Core;
 using UnityEngine;
 using Vuforia;
 
 namespace ARHunt.AR
 {
     /// <summary>
-    /// The ONLY code allowed to change camera state. The ARCamera GameObject stays active;
-    /// the camera is paused by turning the VuforiaBehaviour component off
-    /// (Vuforia 11.4.4 has no VuforiaApplication.Pause). Starts paused.
+    /// The ONLY code allowed to change camera state. Follows <see cref="GameState"/>: the camera runs
+    /// in Scanning, Riddle and MasterRiddle, and is paused on Login, Map and Victory.
+    /// The ARCamera GameObject stays active; pausing turns the VuforiaBehaviour component off
+    /// (Vuforia 11.4.4 has no VuforiaApplication.Pause).
     /// </summary>
     [DefaultExecutionOrder(-500)]
     public class ARSessionController : MonoBehaviour
     {
-        [Header("AR")]
         [Tooltip("The VuforiaBehaviour on ARCamera.")]
         [SerializeField] VuforiaBehaviour vuforiaBehaviour;
         [SerializeField] TargetRegistry targetRegistry;
-
-        [Header("Temporary Phase 1 UI (replaced by GameState in Phase 2)")]
-        [SerializeField] GameObject mapPanel;
-        [SerializeField] GameObject scanButton;
-        [SerializeField] RiddleUIManager riddleUI;
+        [SerializeField] GameState gameState;
 
         bool wantRunning;
         bool reportedRunning;
@@ -31,13 +28,17 @@ namespace ARHunt.AR
         /// <summary>Raised with true when the feed is running, false when paused.</summary>
         public event Action<bool> RunningChanged;
 
+        /// <summary>Vuforia start-up result, e.g. "NONE" or a license error (diagnostics).</summary>
+        public string InitResult { get; private set; } = "waiting";
+
+        /// <summary>True while the VuforiaBehaviour (camera) component is enabled.</summary>
+        public bool CameraComponentEnabled => vuforiaBehaviour != null && vuforiaBehaviour.enabled;
+
         void Awake()
         {
             if (vuforiaBehaviour == null) Debug.LogError("[ARSessionController] 'vuforiaBehaviour' is not set. Drag ARCamera here.", this);
             if (targetRegistry == null) Debug.LogError("[ARSessionController] 'targetRegistry' is not set.", this);
-            if (mapPanel == null) Debug.LogError("[ARSessionController] 'mapPanel' is not set.", this);
-            if (scanButton == null) Debug.LogError("[ARSessionController] 'scanButton' is not set.", this);
-            if (riddleUI == null) Debug.LogError("[ARSessionController] 'riddleUI' is not set.", this);
+            if (gameState == null) Debug.LogError("[ARSessionController] 'gameState' is not set.", this);
 
             if (vuforiaBehaviour != null && !vuforiaBehaviour.gameObject.activeInHierarchy)
                 Debug.LogError("[ARSessionController] ARCamera is inactive. Keep it active; this script pauses the camera.", this);
@@ -48,11 +49,21 @@ namespace ARHunt.AR
         void OnEnable()
         {
             VuforiaApplication.Instance.OnVuforiaStarted += HandleVuforiaStarted;
+            VuforiaApplication.Instance.OnVuforiaInitialized += HandleVuforiaInitialized;
+            if (VuforiaApplication.Instance.IsInitialized) InitResult = "NONE";
+            if (gameState != null) gameState.StateChanged += HandleStateChanged;
         }
 
         void OnDisable()
         {
             VuforiaApplication.Instance.OnVuforiaStarted -= HandleVuforiaStarted;
+            VuforiaApplication.Instance.OnVuforiaInitialized -= HandleVuforiaInitialized;
+            if (gameState != null) gameState.StateChanged -= HandleStateChanged;
+        }
+
+        void HandleStateChanged(GameStateId state)
+        {
+            SetRunning(state == GameStateId.Scanning || state == GameStateId.Riddle || state == GameStateId.MasterRiddle);
         }
 
         public void SetRunning(bool running)
@@ -70,6 +81,13 @@ namespace ARHunt.AR
                 Report(true);
             }
             // else: HandleVuforiaStarted reports once Vuforia is up (delayed init).
+        }
+
+        void HandleVuforiaInitialized(VuforiaInitError error)
+        {
+            InitResult = error.ToString();
+            if (error != VuforiaInitError.NONE)
+                Debug.LogError("[ARSessionController] Vuforia failed to initialise: " + error, this);
         }
 
         void HandleVuforiaStarted()
@@ -90,25 +108,6 @@ namespace ARHunt.AR
             reportedRunning = running;
             if (targetRegistry != null) targetRegistry.SetSessionRunning(running);
             RunningChanged?.Invoke(running);
-        }
-
-        // ---- Temporary Phase 1 entry points (Phase 2 drives this from GameState.StateChanged) ----
-
-        /// <summary>Map zone button: run the camera, hide the map, show the scan button.</summary>
-        public void EnterZoneView()
-        {
-            SetRunning(true);
-            if (mapPanel != null) mapPanel.SetActive(false);
-            if (scanButton != null) scanButton.SetActive(true);
-        }
-
-        /// <summary>Back to Map / master riddle solved: pause, close the riddle popup, show the map.</summary>
-        public void ExitToMap()
-        {
-            SetRunning(false);
-            if (riddleUI != null) riddleUI.ClosePopup();
-            if (scanButton != null) scanButton.SetActive(false);
-            if (mapPanel != null) mapPanel.SetActive(true);
         }
     }
 }

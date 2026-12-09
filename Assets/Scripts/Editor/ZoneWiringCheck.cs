@@ -1,23 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ARHunt.Core;
+using ARHunt.Data;
+using ARHunt.UI;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace ARHunt.EditorTools
 {
     /// <summary>
-    /// AR-Hunt > Validate Zones: checks the open scene's map buttons against
-    /// ARGameManager.allLocationZones. Reports buttons whose SwitchLocationZone argument
-    /// matches no zone, zone buttons that set no zone, and zones with no button.
-    /// Temporary for Phase 1; Phase 2 rewrites it to check the ZoneDatabase.
+    /// AR-Hunt > Validate Zones: checks Assets/Data/ZoneDatabase.asset (ids, Final zone, answers,
+    /// master riddles) and, in the open scene, that every zone has a map button and GameState uses
+    /// this database.
     /// </summary>
     public static class ZoneWiringCheck
     {
-        const string SwitchMethod = "SwitchLocationZone";
-        const string EnterZoneMethod = "EnterZoneView";
-
         [MenuItem("AR-Hunt/Validate Zones")]
         public static void RunFromMenu()
         {
@@ -30,57 +28,66 @@ namespace ARHunt.EditorTools
             }
             foreach (var p in problems) Debug.LogWarning("[ValidateZones] " + p);
             EditorUtility.DisplayDialog("Validate Zones",
-                $"{problems.Count} problem(s):\n\n" + string.Join("\n", problems) + "\n\n" + summary, "OK");
+                $"{problems.Count} problem(s):\n\n" + string.Join("\n", problems.Take(25)) + "\n\n" + summary, "OK");
         }
 
         public static List<string> Run(out string summary)
         {
             var problems = new List<string>();
+            summary = "";
+            var db = TargetDatabaseCheck.LoadZoneDatabase(problems);
+            if (db == null) return problems;
 
-            var managers = UnityEngine.Object.FindObjectsByType<ARGameManager>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            if (managers.Length != 1)
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int finals = 0;
+            foreach (var z in db.zones ?? new List<Zone>())
             {
-                problems.Add($"Expected exactly 1 ARGameManager in the open scene, found {managers.Length}.");
-                summary = "";
-                return problems;
-            }
+                if (z == null) { problems.Add("A zone entry is empty."); continue; }
+                if (string.IsNullOrWhiteSpace(z.id)) { problems.Add("A zone has no id."); continue; }
+                if (!ids.Add(z.id)) problems.Add($"Zone id '{z.id}' is used more than once.");
+                if (z.isFinal) finals++;
 
-            var zones = (managers[0].allLocationZones ?? new List<LocationZone>())
-                .Select(z => z.zoneName ?? "").ToList();
-            var zonesWithButton = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            var buttons = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .OrderBy(b => b.name);
-            foreach (var button in buttons)
-            {
-                var calls = new SerializedObject(button).FindProperty("m_OnClick.m_PersistentCalls.m_Calls");
-                bool setsZone = false, entersZone = false;
-
-                for (int i = 0; i < calls.arraySize; i++)
+                if (!z.HasContent)
                 {
-                    var call = calls.GetArrayElementAtIndex(i);
-                    string method = call.FindPropertyRelative("m_MethodName").stringValue;
-                    if (method == EnterZoneMethod) entersZone = true;
-                    if (method != SwitchMethod) continue;
-
-                    setsZone = true;
-                    string arg = call.FindPropertyRelative("m_Arguments.m_StringArgument").stringValue;
-                    string match = zones.FirstOrDefault(z => string.Equals(z, arg?.Trim(), StringComparison.OrdinalIgnoreCase));
-                    if (match == null)
-                        problems.Add($"Button '{button.name}': {SwitchMethod}(\"{arg}\") matches no zone.");
-                    else
-                        zonesWithButton.Add(match);
+                    problems.Add($"Zone '{z.id}' has no riddles and no master riddle" + (z.isFinal ? " (Final shows 'coming soon' and is skipped)." : "."));
+                    continue;
                 }
+                if (string.IsNullOrWhiteSpace(z.masterRiddleText)) problems.Add($"Zone '{z.id}': master riddle text is empty.");
+                if (!AnswerMatcher.HasAnyAnswer(z.masterAcceptedAnswers)) problems.Add($"Zone '{z.id}': master riddle has no answer (any answer is accepted until filled).");
+                if (z.requiredSolves > (z.riddles?.Count ?? 0)) problems.Add($"Zone '{z.id}': requiredSolves {z.requiredSolves} is more than its {z.riddles.Count} riddles.");
+                foreach (var r in z.riddles ?? new List<TargetRiddle>())
+                {
+                    if (r == null) { problems.Add($"Zone '{z.id}': empty riddle entry."); continue; }
+                    if (!AnswerMatcher.HasAnyAnswer(r.acceptedAnswers)) problems.Add($"Riddle '{r.targetId}': no accepted answer.");
+                    if (string.IsNullOrWhiteSpace(r.text)) problems.Add($"Riddle '{r.targetId}': text is empty.");
+                }
+            }
+            if (finals == 0) problems.Add("No Final zone (isFinal). Victory follows the last random zone until one is added.");
+            if (finals > 1) problems.Add($"{finals} zones are marked isFinal; exactly one is allowed.");
 
-                if (entersZone && !setsZone)
-                    problems.Add($"Button '{button.name}': enters a zone but calls no {SwitchMethod} (no zone).");
+            // Scene wiring.
+            var states = UnityEngine.Object.FindObjectsByType<GameState>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (states.Length != 1) problems.Add($"Expected exactly 1 GameState in the open scene, found {states.Length}.");
+            else if (states[0].Database != db) problems.Add("GameState does not use Assets/Data/ZoneDatabase.asset.");
+
+            var bridges = UnityEngine.Object.FindObjectsByType<LegacyUIBridge>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (bridges.Length == 1)
+            {
+                var bound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var list = new SerializedObject(bridges[0]).FindProperty("zoneButtons");
+                for (int i = 0; i < list.arraySize; i++)
+                {
+                    var item = list.GetArrayElementAtIndex(i);
+                    string zoneId = item.FindPropertyRelative("zoneId").stringValue;
+                    if (item.FindPropertyRelative("button").objectReferenceValue == null) problems.Add($"Map button for '{zoneId}' is missing.");
+                    if (!ids.Contains(zoneId) && zoneId != "Final") problems.Add($"Map button points at unknown zone '{zoneId}'.");
+                    bound.Add(zoneId);
+                }
+                foreach (var id in ids)
+                    if (!bound.Contains(id)) problems.Add($"Zone '{id}' has no map button.");
             }
 
-            foreach (var zone in zones)
-                if (!zonesWithButton.Contains(zone))
-                    problems.Add($"Zone '{zone}' has no map button.");
-
-            summary = $"Zones: {string.Join(", ", zones)}.";
+            summary = $"Zones: {string.Join(", ", ids)}.";
             return problems;
         }
     }

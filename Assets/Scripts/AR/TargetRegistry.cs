@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ARHunt.Core;
 using UnityEngine;
 using Vuforia;
 
@@ -31,6 +32,9 @@ namespace ARHunt.AR
         [Tooltip("Camera used to pick the target closest to screen centre when several are tracked.")]
         [SerializeField] Camera arCamera;
 
+        [Tooltip("Used to know whether the current zone uses a Model Target.")]
+        [SerializeField] GameState gameState;
+
         [Tooltip("Seconds with nothing tracked, in a zone that uses a Model Target, before the 'line up the outline' hint is requested.")]
         [SerializeField] float modelTargetGuideDelay = 5f;
 
@@ -52,6 +56,15 @@ namespace ARHunt.AR
 
         public IReadOnlyList<ObserverBehaviour> Targets => targets;
 
+        /// <summary>Targets currently in the tracked set (diagnostics).</summary>
+        public IEnumerable<TrackedInfo> TrackedTargets => tracked.Values;
+
+        /// <summary>Status events received since start (diagnostics: 0 means Vuforia reports nothing).</summary>
+        public int StatusEventCount { get; private set; }
+
+        /// <summary>Last status event, e.g. "Cafe_1 TRACKED/NORMAL" (diagnostics).</summary>
+        public string LastEventSummary { get; private set; } = "none";
+
         public bool IsAnyTargetTracked
         {
             get
@@ -68,6 +81,8 @@ namespace ARHunt.AR
                 Debug.LogError("[TargetRegistry] 'targets' is empty. Click 'Collect targets in scene' on this component.", this);
             if (arCamera == null)
                 Debug.LogError("[TargetRegistry] 'arCamera' is not set. Drag the ARCamera's Camera here.", this);
+            if (gameState == null)
+                Debug.LogError("[TargetRegistry] 'gameState' is not set.", this);
 
             foreach (var t in targets)
                 if (t is ModelTargetBehaviour mt) modelTargets.Add(mt);
@@ -92,13 +107,13 @@ namespace ARHunt.AR
             if (!running) SetModelTargetGuideNeeded(false);
         }
 
-        // Phase 1: the active zone comes from ARGameManager. Phase 2 swaps this for GameState.
         bool ActiveZoneUsesModelTarget()
         {
-            var game = ARGameManager.Instance;
-            if (game == null || !game.HasActiveZone) return false;
+            var zone = gameState != null ? gameState.CurrentZone : null;
+            if (zone == null) return false;
             foreach (var mt in modelTargets)
-                if (mt != null && game.TryGetRiddleForTarget(mt.TargetName, out _)) return true;
+                if (mt != null && gameState.Database.TryGetRiddle(zone.id, gameState.Database.ResolveTargetId(mt.TargetName), out _))
+                    return true;
             return false;
         }
 
@@ -157,6 +172,8 @@ namespace ARHunt.AR
                 tracked.Remove(name);
             }
 
+            StatusEventCount++;
+            LastEventSummary = $"{name} {status.Status}/{status.StatusInfo}";
             TargetStatusChanged?.Invoke(behaviour, status);
         }
 
@@ -172,12 +189,16 @@ namespace ARHunt.AR
         /// Best target to scan: TRACKED over EXTENDED_TRACKED, then the most recently seen,
         /// then the one closest to the screen centre.
         /// </summary>
-        public bool TryGetBestTarget(out ObserverBehaviour target)
+        public bool TryGetBestTarget(out ObserverBehaviour target) => TryGetBestTarget(null, out target);
+
+        /// <summary>Same ranking, limited to targets that pass <paramref name="filter"/> (null = all).</summary>
+        public bool TryGetBestTarget(Predicate<ObserverBehaviour> filter, out ObserverBehaviour target)
         {
             TrackedInfo best = null;
             foreach (var info in tracked.Values)
             {
                 if (!IsUsable(info)) continue;
+                if (filter != null && !filter(info.Behaviour)) continue;
                 if (best == null || IsBetter(info, best)) best = info;
             }
             target = best?.Behaviour;
