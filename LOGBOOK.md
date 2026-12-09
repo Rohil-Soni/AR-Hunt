@@ -36,3 +36,11 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Open questions / follow-ups: delete `Assets/Scripts/plan/`? (Rohil's call.) Rohil's Unity steps for 0.2 were not done yet when 0.3 started (no `.meta` files for the new scripts, key still in the asset).
 - Verified by: `git status` shows the deletions and the rename; the scene `.meta` keeps its GUID; the Build Settings diff has one enabled entry. Still to check: Rohil reopens Unity, opens `Main.unity`, presses Play, and the Console matches the baseline.
 - Git: issue #5, branch `step/0.3-leftovers`, PR #8 (squash-merged; issue stays open for Rohil's Play check).
+
+### [Phase 1 / Step 1.1] Fix script names and isolate debug tools (B7, B17): partial (waiting on Rohil's Play-mode check)
+- What changed: `git mv` with `.meta` (GUIDs kept): `ScoreAndRiddleManager.cs` → `ScoreManager.cs`, `HuntScore System.cs` → `HuntScoreSystem.cs`, `ARStatusDebuggerARStatusDebugger.cs` → `Dev/ARStatusDebugger.cs`, `TransformDebugger.cs` → `Dev/TransformDebugger.cs`. New folder `Assets/Scripts/Dev` (+ `.meta`). The Dev scripts' methods compile only under `UNITY_EDITOR || DEVELOPMENT_BUILD`. `ARStatusDebugger.Update` no longer reads `augmentedCube.transform` when it is null.
+- Decisions locked in: Dev scripts keep their serialized fields in every build and guard only their methods.
+- Deviations from the plan: the guide says to wrap the scripts' bodies; the fields were left outside the `#if` on purpose. If the fields disappeared in release builds, the scene's saved values for them would not match the class. With the fields kept, the component loads and does nothing. No scene event calls `UpdatePosition`, so the stripped methods can't break a button. (`ActiveObjectScanner.ResetScannerState` is referenced by the scene, but it is not a Dev script.)
+- Open questions / follow-ups: Step 3.4 removes the debug objects from the scene.
+- Verified by: every runtime script in `Assets/Scripts` compiles against the Unity 6000.3.23f1, uGUI and Vuforia 11.4.4 DLLs, with and without `UNITY_EDITOR`; `git status` shows all four as renames with unchanged GUIDs. Still to check: Rohil presses Play, no Missing Script on `MainMenuCanvas` / `ARSystems`.
+- Git: issue #9, branch `step/1.1-script-names`, PR #10 (squash-merged; issue stays open for Rohil's Play check).
