@@ -7,7 +7,7 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Decisions locked in: none new.
 - Deviations from the plan:
   - Bug list B1–B27 matches the code and scene. Specific confirmations: `TestZone` load in `ARGameManager.Start` (B2); `Fountian` argument and 6 `SwitchLocationZone` calls for 7 buttons (B3); `ChangeBackgroundToLocation("Fountain")` on all 7 buttons (B18); master riddle id `Chhota` (B5); scene thresholds `pointsToUnlockFinal: 50`, `pointsToWin: 60` on `HuntScoreSystem` and `pointsToWin: 10` on `ScoreManager` (code defaults are 5/6/5, the scene overrides them) (B4, B9); `maxSimultaneousImageTargets: 1` (B11); `trained="no"` on Nehru (B12).
-  - The image database has **29** targets, not 30 (guide's file map says 30).
+  - ~~The image database has 29 targets, not 30.~~ Corrected in Step 1.4: it has 30, as the guide says.
   - `Assets/Scenes/SampleScene.unity` is in Build Settings (disabled) but the file does not exist.
   - `ar_scavenger_hunt_architecture.md` is not in the repo. The "Architecture file review" section of the guide can't be checked against it; Step 2.5 will just write `docs/ARCHITECTURE.md` fresh.
   - Extra leftovers not in the guide: `Assets/Scripts/plan/` (7 old planning `.md` files + `.meta`), and 12 `mono_crash.mem.*.blob` files (~120 MB) in the repo root (already git-ignored, safe to delete locally).
@@ -71,3 +71,16 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Open questions / follow-ups: expected warnings after Rohil's fix are `Chota_mandir` with no button and `Btn_Final` with no zone; Phase 2 fixes both (map built from `ZoneDatabase`). Until the 1.2 wiring is done, `Btn_Final` won't be flagged, because it doesn't call `EnterZoneView` yet.
 - Verified by: all scripts compile against the Unity 6000.3.23f1, uGUI and Vuforia 11.4.4 DLLs, with and without `UNITY_EDITOR`, with no errors. Expected Validate Zones result on the current scene: `Btn_Fountain` "Fountian" matches no zone; `Fountain` and `Chota_mandir` have no button. Still to check: Rohil runs it in Unity and tests each zone.
 - Git: issue #13, branch `step/1.3-zone-wiring`, PR #14 (squash-merged; issue stays open for the `Fountian` fix and zone test).
+
+### [Phase 1 / Step 1.4] Align target names with riddles (B6): partial (waiting on Rohil's database re-import and scene clean-up)
+- What changed: new `Assets/Scripts/Editor/TargetDatabaseCheck.cs` (menu **AR-Hunt > Validate Targets**). It reads `<ImageTarget name>` / `<ModelTarget name>` from `Assets/StreamingAssets/Vuforia/*.xml` and `<ModelTarget name>` from `Assets/Editor/Vuforia/**/authoringinfo.xml`, then reports: riddle with no database target, database target with no riddle, scene target not in its database, the same target on several scene objects, database target with no scene object, empty or duplicate riddle ids, and riddle ids that break the `<ZoneId>_<number>` rule. Fixed the image target count in `docs/BASELINE.md` (30, not 29).
+- Decisions locked in:
+  - Rohil, 2026-12-09: riddles `Delhi_5`, `Fountain_4`, `Fountain_5`, `Nehru_5` are removed for now; target `Chota_mandir_5` is removed from the database.
+  - The Model Target keeps riddle id `Nehru` (not `Nehru_1`), because the name is baked into `CampusDatabase`. A riddle id equal to the zone id counts as valid in the naming rule.
+- Deviations from the plan:
+  - The guide doesn't mention it, but two scene objects, `ImageTarget (9)` and `ImageTarget (10)`, both use `Acdemic_2`. Rohil keeps one.
+  - The validator reads the scene targets' serialized `mTrackableName` / `mDataSetPath`, not `TargetName`, so it works outside Play mode.
+  - The riddle removals and the `Chota_mandir_3` re-pick are done by Rohil in the Inspector (Rule 3), not by code.
+- Open questions / follow-ups: after the 4 riddles are removed, zones have Nehru 4, Delhi 4, Fountain 3 riddles. The old `ActiveRiddleCount` logic counts those correctly; Step 2.2 replaces it anyway.
+- Verified by: compiles against the Unity 6000.3.23f1 and Vuforia 11.4.4 DLLs with `UNITY_EDITOR`. A Python run of the same rules on today's files predicts 8 problems: riddles `Chota_mandir_3`, `Delhi_5`, `Fountain_4`, `Fountain_5`, `Nehru_5` with no target; targets `Chota_madir_3`, `Chota_mandir_5` with no riddle; `Acdemic_2` on 2 scene objects. Still to check: zero problems after Rohil's changes.
+- Git: issue #15, branch `step/1.4-target-names`, PR #16 (squash-merged; issue stays open for the database and scene changes).

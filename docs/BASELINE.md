@@ -37,7 +37,7 @@ Recorded in Phase 0 / Step 0.1 at commit `1369c9e` on `main`.
 Also in `Assets/Scripts/plan/`: seven old `PHASE_0x_*.md` planning notes (not code).
 
 ## Vuforia data
-- `Augmented_CyberQuest` image database: 29 targets. Missing vs riddles: `Chota_mandir_3` (database has typo `Chota_madir_3`), `Delhi_5`, `Fountain_4`, `Fountain_5`, `Nehru_5`. Extra: `Chota_mandir_5`.
+- `Augmented_CyberQuest` image database: 30 targets. Missing vs riddles: `Chota_mandir_3` (database has typo `Chota_madir_3`), `Delhi_5`, `Fountain_4`, `Fountain_5`, `Nehru_5`. Extra: `Chota_mandir_5`.
 - `CampusDatabase` Model Target: `Nehru`, one guide view `StandardView`, `trained="no"`.
 - `VuforiaConfiguration.asset`: licence key present (to be removed in 0.2), `delayedInitialization: 0`, `maxSimultaneousImageTargets: 1`.
 
