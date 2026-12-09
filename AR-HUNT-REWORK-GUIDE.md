@@ -3,7 +3,7 @@
 > **Repo:** https://github.com/Rohil-Soni/AR-Hunt (scanned at commit `1369c9e`)
 > **Stack:** Unity `6000.3.23f1`, Vuforia Engine `11.4.4`, URP 17.3, legacy uGUI. Android only.
 > **Goal:** fix every tracking and UI bug, rebuild the UI, keep everything in **one scene**, and make the build as small as possible.
-> **Owner:** Rohil (only Rohil runs git commands that change history or the remote; see Rule 1)
+> **Owner:** Rohil. Claude Code runs the issue → branch → PR → squash-merge flow for each step (Rule 1); only Rohil rewrites history or force-pushes.
 
 ---
 
@@ -13,7 +13,7 @@
 2. Open Claude Code in the repo folder.
 3. For each step, paste this into Claude Code:
    > Read `AR-HUNT-REWORK-GUIDE.md` and `LOGBOOK.md`. Follow the **Fixed Context** section. Do **Phase X, Step Y** only, then stop at the checkpoint.
-4. When Claude Code stops, test what it asks you to test. Then run the git commands it gives you.
+4. When Claude Code stops, test what it asks you to test. Claude Code handles the issue, branch, PR and squash-merge (Rule 1).
 5. Start a new Claude Code chat for each **phase**. Steps inside one phase can stay in the same chat.
 
 ---
@@ -23,18 +23,16 @@
 ### Project summary
 AR-Hunt is an Android AR treasure-hunt game for a campus event. Teams log in, pick an unlocked zone on a map, scan real-world image targets (and one Vuforia Model Target, "Nehru") with the phone camera, solve a riddle for each target, then solve a zone "master riddle" that unlocks the next zone. When every zone is done, the victory screen shows team, score and time. The current build has broken tracking, broken game flow and a messy UI. This rework fixes them without adding scenes.
 
-### Rule 1: Git. Claude Code never pushes, never commits.
-- **Allowed for Claude Code:** read-only git only: `git status`, `git diff`, `git log`, `git show`, `git branch` (list only).
-- **Never run:** `git push`, `git commit`, `git add`, `git merge`, `git rebase`, `git reset`, `git checkout -b`, `git switch -c`, `git stash`, `git tag`, `git filter-repo`, `gh pr create`, or anything that changes history, branches or the remote.
-- **At every checkpoint**, print a fenced `bash` block with the exact commands Rohil should run, in this form:
-  ```bash
-  git status
-  git add <every changed file, including .meta files>
-  git commit -m "<phase>.<step>: <what changed>"
-  git push -u origin <branch>
-  ```
-  List real file paths, not `git add .`, unless more than 15 files changed. Always include the matching `.meta` file for every added, renamed or deleted asset.
-- If a step needs a new branch, print the branch command for Rohil (`git switch -c rework/...`) and wait until he says it is done.
+### Rule 1: Git. One issue, one branch, one squash-merged PR per step
+Changed by Rohil on 2026-12-09. This replaces the earlier rule that Claude Code never commits or pushes.
+- **Claude Code runs the whole flow** with `git` and `gh`, for every step:
+  1. `gh issue create`: title `<phase>.<step>: <step title>`, body = the step's goal, bug IDs and a checklist (Claude Code tasks and Rohil's Unity tasks).
+  2. Branch from an up-to-date `main`: `git switch main && git pull && git switch -c step/<phase>.<step>-<short-name>`.
+  3. Do the work. Commit with real file paths (always the matching `.meta` for every added, renamed or deleted asset). Message: `<phase>.<step>: <what changed>`.
+  4. `git push -u origin <branch>`, then `gh pr create` with `Closes #<issue>` in the body.
+  5. Squash-merge (`gh pr merge --squash --delete-branch`) once the step is done and its checks pass. If the step still needs Rohil's Unity work or a device test, leave the PR open, or merge the code and leave the issue open with the remaining checklist, and say which.
+- **No AI attribution anywhere:** no `Co-Authored-By` trailers, no "Generated with ..." lines, no AI or tool mentions in commit messages, PR titles or bodies, issues, or comments. Commits are authored by Rohil's git identity only.
+- **Never** force-push to `main`, rewrite published history, `git filter-repo`, delete tags, or change repository settings without Rohil asking in chat.
 
 ### Rule 2: One step at a time, then stop
 After each step:
@@ -42,7 +40,7 @@ After each step:
 2. List what **Rohil must do in the Unity Editor** (Inspector or scene changes), as numbered clicks.
 3. List how to **verify** it (Play mode check, Console check, or a device test).
 4. Append one entry to `LOGBOOK.md` (format below).
-5. Print the git commands (Rule 1).
+5. Commit, push, and open or merge the PR (Rule 1); give the issue and PR links.
 6. Ask: **"Ready to continue to the next step?"** and stop. Do not start the next step unasked.
 
 ### Rule 3: What Claude Code edits, and what Rohil edits in Unity
@@ -275,7 +273,7 @@ git push -u origin rework/phase-0-safety
 ## PHASE 1: Tracking
 
 **Goal:** the camera feed never goes black, and scanning finds the right target every time it is visibly tracked.
-**Branch (Rohil):** merge Phase 0 on GitHub, then `git switch main && git pull && git switch -c rework/phase-1-tracking`.
+**Branches:** one per step, created by Claude Code from `main` (Rule 1).
 
 ### Step 1.1: Fix script names and isolate debug tools (B7, B17)
 **Claude Code:**
@@ -384,7 +382,7 @@ git push -u origin rework/phase-0-safety
 ## PHASE 2: Game flow
 
 **Goal:** a full hunt plays end to end with one source of truth, no double scoring and save/resume.
-**Branch (Rohil):** `git switch main && git pull && git switch -c rework/phase-2-flow`
+**Branches:** one per step, created by Claude Code from `main` (Rule 1).
 
 ### Data contract (Claude Code builds exactly this)
 ```csharp
@@ -493,7 +491,7 @@ Answer matching (`ARHunt.Core.AnswerMatcher.IsMatch(input, accepted[])`): trim, 
 ## PHASE 3: UI rework
 
 **Goal:** a clean portrait UI where exactly one screen shows at a time, safe on notches and with the keyboard open, and no debug UI in release.
-**Branch (Rohil):** `git switch main && git pull && git switch -c rework/phase-3-ui`
+**Branches:** one per step, created by Claude Code from `main` (Rule 1).
 
 **Before Claude Code starts:** Rohil shares the Figma frames (or says "propose a layout"). Screens: Login, Map, Scan HUD, Riddle dialog, Master riddle dialog, Victory, Admin reset confirm. If no Figma, Claude Code proposes a layout in text and waits for approval.
 
@@ -539,7 +537,7 @@ Answer matching (`ARHunt.Core.AnswerMatcher.IsMatch(input, accepted[])`): trim, 
 ## PHASE 4: Size and build
 
 **Goal:** a release `.aab` that is measurably smaller, with correct identity and SDK levels.
-**Branch (Rohil):** `git switch main && git pull && git switch -c rework/phase-4-build`
+**Branches:** one per step, created by Claude Code from `main` (Rule 1).
 
 ### Step 4.1: Remove unused packages and content (B21)
 **Claude Code edits `Packages/manifest.json`, removing:**
@@ -571,7 +569,7 @@ Answer matching (`ARHunt.Core.AnswerMatcher.IsMatch(input, accepted[])`): trim, 
 
 ## PHASE 5: Test and release
 
-**Branch (Rohil):** `git switch main && git pull && git switch -c rework/phase-5-release`
+**Branches:** one per step, created by Claude Code from `main` (Rule 1).
 
 ### Step 5.1: Test plan and logcat tooling
 **Claude Code:**
