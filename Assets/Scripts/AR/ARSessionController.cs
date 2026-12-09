@@ -88,6 +88,7 @@ namespace ARHunt.AR
         {
             if (reportedRunning == running) return;
             reportedRunning = running;
+            if (targetRegistry != null) targetRegistry.SetSessionRunning(running);
             RunningChanged?.Invoke(running);
         }
 
