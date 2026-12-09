@@ -44,3 +44,19 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Open questions / follow-ups: Step 3.4 removes the debug objects from the scene.
 - Verified by: every runtime script in `Assets/Scripts` compiles against the Unity 6000.3.23f1, uGUI and Vuforia 11.4.4 DLLs, with and without `UNITY_EDITOR`; `git status` shows all four as renames with unchanged GUIDs. Still to check: Rohil presses Play, no Missing Script on `MainMenuCanvas` / `ARSystems`.
 - Git: issue #9, branch `step/1.1-script-names`, PR #10 (squash-merged; issue stays open for Rohil's Play check).
+
+### [Phase 1 / Step 1.2] One camera owner, event-based scanning, clean button events (B1, B11, B23, B24, B25): partial (waiting on Rohil's scene wiring and phone test)
+- What changed: new `Assets/Scripts/AR/` (+ `.meta`) with `ARSessionController`, `TargetRegistry`, `ScanController`; new `Assets/Scripts/Editor/TargetRegistryEditor.cs` (the "Collect targets in scene" button). Deleted `ActiveObjectScanner.cs` (+ `.meta`). `HuntScoreSystem`: `arCamera` field and both `SetActive` calls removed. `LocationRiddleManager`: `arCamera` field and both camera toggles removed; new `arSession` field; master riddle success calls `ARSessionController.ExitToMap()`.
+- Decisions locked in:
+  - The camera pauses through `VuforiaBehaviour.enabled` only (11.4.4 has no `VuforiaApplication.Pause`). The `ARCamera` GameObject stays active. `ARSessionController` starts paused and is the only script that touches the camera.
+  - `SetRunning(true)` reports running when `VuforiaApplication.IsRunning` is true, otherwise on `OnVuforiaStarted`. Pausing clears `TargetRegistry`.
+  - `TargetRegistry` counts `EXTENDED_TRACKED` only within 2 s of the target leaving `TRACKED`. Best target order: `TRACKED` first, then the most recently seen, then the one closest to screen centre.
+- Deviations from the plan:
+  - `ScanController.Scan()` stays `void`, because Unity button events can only call void methods. `PerformScan()` returns the `ScanResult`, and the `Scanned` event carries it.
+  - `scanStatusText` is a legacy `UnityEngine.UI.Text`, to match the current UI; Phase 3 switches it to TMP.
+  - `ExitToMap` now shows the map, so `LocationRiddleManager.CheckPlayerAnswer` no longer calls `mapPanel.SetActive(true)` itself.
+  - `EnterZoneView` shows the scan button for every zone, which also fixes `Btn_Cafe` missing that event (B3). Step 1.3's "add `Btn_ScanObject.SetActive` to `Btn_Cafe`" is no longer needed.
+  - Scene check found `Btn_Final` with two `Btn_ScanObject.SetActive` events; both go away with this rewiring.
+- Open questions / follow-ups: `ProgressManager.TriggerMasterRiddle` still uses `FindObjectOfType<LocationRiddleManager>` (Phase 2 removes it). Untested on a phone: does Vuforia finish initialising while `VuforiaBehaviour` is disabled from the first frame, and does `OnVuforiaStarted` fire on each re-enable?
+- Verified by: all scripts in `Assets/Scripts` compile against the Unity 6000.3.23f1, uGUI and Vuforia 11.4.4 DLLs, with and without `UNITY_EDITOR`, with no errors. No `arCamera` or `FindObjectsOfType` left in the AR code. Still to check: Rohil's wiring and the phone test.
+- Git: issue #11, branch `step/1.2-camera-and-scan`, PR #12 (squash-merged; issue stays open for wiring and phone test).
