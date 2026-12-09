@@ -1,0 +1,39 @@
+# AR-Hunt rework logbook
+
+Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-GUIDE.md` > Fixed Context > Logbook.
+
+### [Phase 0 / Step 0.1] Record the baseline: partial (waiting on Rohil's Play-mode errors and APK size)
+- What changed: added `docs/BASELINE.md` (versions, scenes, scripts, Vuforia data, empty sections for Console errors and build size); added `LOGBOOK.md`; copied `AR-HUNT-REWORK-GUIDE.md` into the repo root.
+- Decisions locked in: none new.
+- Deviations from the plan:
+  - Bug list B1–B27 matches the code and scene. Specific confirmations: `TestZone` load in `ARGameManager.Start` (B2); `Fountian` argument and 6 `SwitchLocationZone` calls for 7 buttons (B3); `ChangeBackgroundToLocation("Fountain")` on all 7 buttons (B18); master riddle id `Chhota` (B5); scene thresholds `pointsToUnlockFinal: 50`, `pointsToWin: 60` on `HuntScoreSystem` and `pointsToWin: 10` on `ScoreManager` (code defaults are 5/6/5, the scene overrides them) (B4, B9); `maxSimultaneousImageTargets: 1` (B11); `trained="no"` on Nehru (B12).
+  - The image database has **29** targets, not 30 (guide's file map says 30).
+  - `Assets/Scenes/SampleScene.unity` is in Build Settings (disabled) but the file does not exist.
+  - `ar_scavenger_hunt_architecture.md` is not in the repo. The "Architecture file review" section of the guide can't be checked against it; Step 2.5 will just write `docs/ARCHITECTURE.md` fresh.
+  - Extra leftovers not in the guide: `Assets/Scripts/plan/` (7 old planning `.md` files + `.meta`), and 12 `mono_crash.mem.*.blob` files (~120 MB) in the repo root (already git-ignored, safe to delete locally).
+  - `ARStatusDebugger.Update` reads `augmentedCube.transform` without a null check (fixed in 1.1 as planned).
+  - Branch: work was done on `main` with uncommitted changes; Rohil should create `rework/phase-0-safety` before committing (changes carry over to the new branch).
+- Open questions / follow-ups: Rohil fills "Console errors on Play", "Missing Script" and "Build size" in `docs/BASELINE.md`. Decide whether to delete `Assets/Scripts/plan/` in Step 0.3.
+- Verified by: reading every script, grepping the scene YAML, `VuforiaConfiguration.asset` and both Vuforia XML databases.
+- Git: branch `rework/phase-0-safety`; commit message `0.1: record baseline, add logbook and rework guide`.
+
+### [Phase 0 / Step 0.2] Remove secrets and personal data (B20): partial (waiting on Rohil's Unity steps and device check)
+- What changed: `.gitignore` ignores `Assets/Resources/VuforiaLicense.local.txt(.meta)`; new `Assets/Scripts/Core/VuforiaLicenseLoader.cs` (`ARHunt.Core`, execution order -1000) reads the key from that file and calls `VuforiaApplication.Instance.Initialize()`; new `Assets/Scripts/Editor/SecretsCheck.cs` (menu **AR-Hunt > Check Secrets**); new `docs/SECRETS.md`.
+- Decisions locked in: the key file is plain text, key on the first non-empty line, loaded with `Resources.Load<TextAsset>("VuforiaLicense.local")`. Vuforia runs with Delayed Initialization on, and `VuforiaLicenseLoader` is the only thing that calls `Initialize()`.
+- Deviations from the plan:
+  - API checked against the 11.4.4 `Vuforia.Unity.Engine.dll` metadata: `VuforiaConfiguration.Instance.Vuforia.LicenseKey` (get/set), `DelayedInitialization`, `VuforiaApplication.Instance.Initialize()`, `IsInitialized`, `IsRunning`, `OnVuforiaInitialized(Action<VuforiaInitError>)`, `OnVuforiaStarted(Action)`, `OnVuforiaPaused(Action<bool>)`. All match the guide.
+  - **`VuforiaApplication` has no `Pause(bool)` method in 11.4.4.** Step 1.2 must use `VuforiaBehaviour.Instance.enabled`.
+  - The asset also holds a second secret, `ufoLicenseKey` (508 chars, different from the app key). Its setter is internal, so the loader cannot set it. `SecretsCheck` flags it as well. If clearing the App License Key in the Inspector does not empty it, Claude Code clears that YAML line with Unity closed.
+  - In the Editor, `VuforiaConfiguration.Instance` is the real asset, so the loader puts the original (blank) key back after init or on destroy. Without that, saving the project after Play would write the key back into the asset.
+  - Scene code still sets the `ARCamera` GameObject inactive in `HuntScoreSystem.Start`, until Step 1.2. Initialising Vuforia while `ARCamera` is inactive is untested; the device check below covers it.
+- Open questions / follow-ups: Rohil decides whether to rewrite git history (old key is in `1369c9e` and earlier; rotating the key is the real fix). Team names in `ProgressManager.cs` code defaults (`Team1`, `TeamAlpha`, `TechSquad`, `CyberGroup`) are placeholders, not participants; the real names live only in the scene and Rohil deletes them. They may also be in `_Recovery/*.unity` and `UI.unity`, which Step 0.3 deletes.
+- Verified by: both scripts compile against the Unity 6000.3.23f1 and Vuforia 11.4.4 DLLs, with and without `UNITY_EDITOR`. Still to check in Unity: Check Secrets PASS, camera starts in Play and on device.
+- Git: branch `rework/phase-0-safety`; commit message `0.2: load Vuforia key from ignored file, add Check Secrets, remove team names`.
+
+### [Phase 0 / Step 0.3] Delete leftovers and rename the scene: partial (waiting on Rohil's Play-mode check)
+- What changed: deleted `Assets/_Recovery/` (2 scenes), `Assets/Scenes/UI.unity`, `Assets/TutorialInfo/` (Readme scripts, icon, layout) and `Assets/Readme.asset`, all with their `.meta` files. Renamed `Assets/Scenes/Location - 1.unity` to `Assets/Scenes/Main.unity` together with its `.meta` (GUID `917f8f67a224796f18e826dad6f167f8` kept). `ProjectSettings/EditorBuildSettings.asset` now lists only `Assets/Scenes/Main.unity`, enabled; the stale `SampleScene` entry is gone.
+- Decisions locked in: `Assets/Scenes/Main.unity` is the only scene and the only Build Settings entry.
+- Deviations from the plan: none. Checked first that no scene, asset, prefab or script referenced the GUIDs of `Readme.asset` or `UI.unity`. `Assets/Scripts/plan/` (old planning notes) was left alone; it was not in this step.
+- Open questions / follow-ups: delete `Assets/Scripts/plan/`? (Rohil's call.) Rohil's Unity steps for 0.2 were not done yet when 0.3 started (no `.meta` files for the new scripts, key still in the asset).
+- Verified by: `git status` shows the deletions and the rename; the scene `.meta` keeps its GUID; the Build Settings diff has one enabled entry. Still to check: Rohil reopens Unity, opens `Main.unity`, presses Play, and the Console matches the baseline.
+- Git: branch `rework/phase-0-safety`; commit message `0.3: remove leftovers, rename scene to Main`.
