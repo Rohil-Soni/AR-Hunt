@@ -29,3 +29,10 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Verified by: both scripts compile against the Unity 6000.3.23f1 and Vuforia 11.4.4 DLLs, with and without `UNITY_EDITOR`. Still to check in Unity: Check Secrets PASS, camera starts in Play and on device.
 - Git: issue #4, branch `step/0.2-secrets`, PR #7 (squash-merged code; issue stays open for Rohil's Unity steps).
 
+### [Phase 0 / Step 0.3] Delete leftovers and rename the scene: partial (waiting on Rohil's Play-mode check)
+- What changed: deleted `Assets/_Recovery/` (2 scenes), `Assets/Scenes/UI.unity`, `Assets/TutorialInfo/` (Readme scripts, icon, layout) and `Assets/Readme.asset`, all with their `.meta` files. Renamed `Assets/Scenes/Location - 1.unity` to `Assets/Scenes/Main.unity` together with its `.meta` (GUID `917f8f67a224796f18e826dad6f167f8` kept). `ProjectSettings/EditorBuildSettings.asset` now lists only `Assets/Scenes/Main.unity`, enabled; the stale `SampleScene` entry is gone.
+- Decisions locked in: `Assets/Scenes/Main.unity` is the only scene and the only Build Settings entry.
+- Deviations from the plan: none. Checked first that no scene, asset, prefab or script referenced the GUIDs of `Readme.asset` or `UI.unity`. `Assets/Scripts/plan/` (old planning notes) was left alone; it was not in this step.
+- Open questions / follow-ups: delete `Assets/Scripts/plan/`? (Rohil's call.) Rohil's Unity steps for 0.2 were not done yet when 0.3 started (no `.meta` files for the new scripts, key still in the asset).
+- Verified by: `git status` shows the deletions and the rename; the scene `.meta` keeps its GUID; the Build Settings diff has one enabled entry. Still to check: Rohil reopens Unity, opens `Main.unity`, presses Play, and the Console matches the baseline.
+- Git: issue #5, branch `step/0.3-leftovers`, PR #8 (squash-merged; issue stays open for Rohil's Play check).
