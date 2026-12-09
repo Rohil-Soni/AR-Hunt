@@ -8,7 +8,6 @@ public class HuntScoreSystem : MonoBehaviour
     public GameObject victoryPanel; 
     public GameObject mapPanel; 
     public GameObject finalLocationButton; 
-    public GameObject arCamera; // NEW: Reference to the AR Camera
 
     [Header("Game Settings")]
     public int pointsToUnlockFinal = 5; 
@@ -22,9 +21,6 @@ public class HuntScoreSystem : MonoBehaviour
         UpdateScoreDisplay();
         
         if (victoryPanel != null) victoryPanel.SetActive(false);
-        
-        // Turn OFF the AR camera when the game first loads (Map screen)
-        if (arCamera != null) arCamera.SetActive(false); 
         
         if (finalLocationButton != null && currentScore < pointsToUnlockFinal) 
         {
@@ -56,7 +52,6 @@ public class HuntScoreSystem : MonoBehaviour
         {
             if (victoryPanel != null) victoryPanel.SetActive(true);
             if (mapPanel != null) mapPanel.SetActive(false);
-            if (arCamera != null) arCamera.SetActive(false); // Ensure camera is OFF on Victory
         }
         else if (currentScore >= pointsToUnlockFinal)
         {

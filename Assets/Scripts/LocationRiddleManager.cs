@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI; 
+using ARHunt.AR;
 
 [System.Serializable]
 public class LocationRiddle
@@ -18,12 +19,13 @@ public class LocationRiddleManager : MonoBehaviour
     [Header("UI References")]
     public GameObject riddlePopupPanel; 
     public GameObject mapPanel; 
-    public GameObject arCamera; // NEW: Reference to the AR Camera
     public Text displayQuestionText;    
     public InputField playerAnswerInput; 
 
     [Header("Connections")]
     public HuntScoreSystem scoreManager; 
+    [Tooltip("Camera owner. Master riddle success returns to the map through it.")]
+    public ARSessionController arSession;
 
     private LocationRiddle currentRiddle; 
 
@@ -39,9 +41,6 @@ public class LocationRiddleManager : MonoBehaviour
                 currentRiddle = riddle;
                 displayQuestionText.text = currentRiddle.riddleText;
                 playerAnswerInput.text = ""; 
-                
-                if (arCamera != null) arCamera.SetActive(true);
-                
                 return;
             }
         }
@@ -58,10 +57,10 @@ public class LocationRiddleManager : MonoBehaviour
             
             if (scoreManager != null) scoreManager.AddPoint();
             if (riddlePopupPanel != null) riddlePopupPanel.SetActive(false);
-            if (mapPanel != null) mapPanel.SetActive(true);
-            
-            // Turn OFF the AR Camera because they are returning to the map
-            if (arCamera != null) arCamera.SetActive(false);
+
+            // Back to the map; ARSessionController pauses the camera.
+            if (arSession != null) arSession.ExitToMap();
+            else Debug.LogError("[LocationRiddleManager] 'arSession' is not set.", this);
         }
         else
         {
