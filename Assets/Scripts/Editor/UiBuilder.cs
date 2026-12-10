@@ -405,6 +405,11 @@ namespace ARHunt.EditorTools
             Ref("resetDialog", reset.gameObject);
             reset.gameObject.SetActive(false);
 
+            // White flash when a photo is taken (not in the photo itself: shown after the capture).
+            var flash = Stretch(Node("PhotoFlash", canvas));
+            Ref("photoFlash", Img(flash, null, new Color(1f, 1f, 1f, 0f), false));
+            flash.gameObject.SetActive(false);
+
             // Toast (messages and the Share button after a photo).
             var toast = Place(Node("Toast", safe), Bottom, new Vector2(0, 470), new Vector2(980, 170));
             Img(toast, roundSprite, new Color(0.06f, 0.04f, 0.02f, 0.92f), true).type = Image.Type.Sliced;
