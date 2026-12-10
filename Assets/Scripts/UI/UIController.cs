@@ -91,6 +91,9 @@ namespace ARHunt.UI
         [SerializeField] Button hudPhotoButton;
         [SerializeField] Button victoryPhotoButton;
 
+        [Tooltip("Full-screen white image flashed when a photo is taken.")]
+        [SerializeField] Image photoFlash;
+
         [Header("Toast")]
         [SerializeField] GameObject toast;
         [SerializeField] TMP_Text toastText;
@@ -148,7 +151,7 @@ namespace ARHunt.UI
             Listen(resetConfirm, OnResetConfirmed);
             Listen(permissionAllow, AndroidSettings.RequestCamera);
             Listen(permissionSettings, AndroidSettings.OpenAppSettings);
-            if (screenshots != null) screenshots.Finished += OnPhotoFinished;
+            if (screenshots != null) { screenshots.Finished += OnPhotoFinished; screenshots.Captured += OnPhotoCaptured; }
             foreach (var g in resetGestures) if (g != null) g.LongPressed += OpenResetDialog;
             Listen(masterSubmit, OnMasterSubmit);
             Listen(riddleBack, () => SetLine(riddleFeedback, "You can't go back until you solve this riddle.", Warn));
@@ -167,7 +170,7 @@ namespace ARHunt.UI
                 gameState.ClueRevealed -= RefreshHint;
             }
             if (scanController != null) scanController.Scanned -= OnScanned;
-            if (screenshots != null) screenshots.Finished -= OnPhotoFinished;
+            if (screenshots != null) { screenshots.Finished -= OnPhotoFinished; screenshots.Captured -= OnPhotoCaptured; }
             foreach (var g in resetGestures) if (g != null) g.LongPressed -= OpenResetDialog;
             foreach (var b in new[] { loginButton, scanButton, backButton, riddleSubmit, masterSubmit, riddleBack, masterBack, continueButton,
                                       hudPhotoButton, victoryPhotoButton, toastShareButton, resetCancel, resetConfirm, permissionAllow, permissionSettings })
@@ -408,6 +411,22 @@ namespace ARHunt.UI
         }
 
         void OnPhotoFinished(bool ok, string message) => ShowToast(message, ok && screenshots != null && screenshots.CanShare);
+
+        void OnPhotoCaptured()
+        {
+            if (photoFlash != null) StartCoroutine(Flash());
+        }
+
+        System.Collections.IEnumerator Flash()
+        {
+            photoFlash.gameObject.SetActive(true);
+            for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
+            {
+                photoFlash.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.75f, 0f, t / 0.3f));
+                yield return null;
+            }
+            photoFlash.gameObject.SetActive(false);
+        }
 
         void ShowToast(string message, bool share)
         {
