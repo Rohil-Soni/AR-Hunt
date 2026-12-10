@@ -63,7 +63,7 @@ namespace ARHunt.EditorTools
             {
                 foreach (var p in new[] { "Canvas_Screens/Background", "Canvas_Screens/SafeArea/LoginScreen", "Canvas_Screens/SafeArea/MapScreen",
                              "Canvas_Screens/SafeArea/VictoryScreen", "Canvas_HUD/SafeArea/HUD", "Canvas_Dialogs/Dim",
-                             "Canvas_Dialogs/SafeArea/RiddleDialog", "Canvas_Dialogs/SafeArea/MasterDialog" })
+                             "Canvas_Dialogs/SafeArea/RiddleDialog", "Canvas_Dialogs/SafeArea/MasterDialog", "Canvas_Dialogs/SafeArea/RulesDialog" })
                     Go(p)?.SetActive(on.Contains(p));
             }
             void Text(string path, string s) { var t = Find<TMP_Text>(path); if (t != null) t.text = s; }
@@ -154,6 +154,30 @@ namespace ARHunt.EditorTools
             Text("Canvas_Dialogs/SafeArea/MasterDialog/Panel/Feedback", "<color=#FFD659>Every target here is solved! Answer this to unlock your next zone.</color>");
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)root.transform.Find("Canvas_Dialogs/SafeArea/MasterDialog/Panel/RiddleText/Viewport/Content"));
             Shot("5_master_" + master.id);
+
+            // How to play: first and last page, as a new team sees them over the Map.
+            var rules = AssetDatabase.LoadAssetAtPath<RulesContent>("Assets/Data/Rules.asset");
+            if (rules != null && rules.pages.Count > 0)
+            {
+                const string rp = "Canvas_Dialogs/SafeArea/RulesDialog";
+                var dots = root.transform.Find(rp + "/Panel/Dots");
+                var dotTemplate = dots.Find("DotTemplate").gameObject;
+                var dotList = new System.Collections.Generic.List<GameObject>();
+                for (int d = 0; d < rules.pages.Count; d++) { var g = Object.Instantiate(dotTemplate, dots); g.SetActive(true); dotList.Add(g); }
+                foreach (int page in new[] { 0, rules.pages.Count - 1 })
+                {
+                    Show("Canvas_Screens/Background", "Canvas_Screens/SafeArea/MapScreen", rp);
+                    Go(rp + "/Panel/SkipButton")?.SetActive(false);
+                    Text(rp + "/Panel/Title", rules.pages[page].title);
+                    Text(rp + "/Panel/Body/Viewport/Content/Text", rules.pages[page].body);
+                    Text(rp + "/Panel/NextButton/Label", page == rules.pages.Count - 1 ? "LET'S GO" : "NEXT");
+                    for (int d = 0; d < dotList.Count; d++) dotList[d].GetComponent<Image>().color = d == page ? UIController.Gold : new Color(1f, 0.95f, 0.86f, 0.3f);
+                    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)dots);
+                    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)root.transform.Find(rp + "/Panel/Body/Viewport/Content"));
+                    Shot($"0_rules_page{page + 1}");
+                }
+                Go(rp)?.SetActive(false);
+            }
 
             // Victory
             Show("Canvas_Screens/Background", "Canvas_Screens/SafeArea/VictoryScreen");
