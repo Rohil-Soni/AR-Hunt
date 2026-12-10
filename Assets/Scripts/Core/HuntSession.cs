@@ -67,6 +67,16 @@ namespace ARHunt.Core
             Progress.currentZoneIndex = Math.Max(0, Math.Min(Progress.currentZoneIndex, order.Count));
         }
 
+        /// <summary>
+        /// Saves written before the rules guide existed have no rulesSeen flag. A team that already made
+        /// progress has clearly played, so it counts as having seen the rules (no guide on resume).
+        /// </summary>
+        public void InferRulesSeenForOldSaves()
+        {
+            if (Progress.rulesSeen) return;
+            if (Progress.score > 0 || Progress.solvedTargetIds.Count > 0 || Progress.currentZoneIndex > 0) Progress.rulesSeen = true;
+        }
+
         // ---------- queries ----------
 
         public bool IsComplete => Progress.zoneOrder.Count == 0 || Progress.currentZoneIndex >= Progress.zoneOrder.Count;

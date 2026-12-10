@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using ARHunt.AR;
 using ARHunt.Core;
+using ARHunt.Data;
 using ARHunt.Dev;
 using ARHunt.UI;
 using TMPro;
@@ -115,6 +116,7 @@ namespace ARHunt.EditorTools
             Ref("gameState", systems.GetComponent<GameState>());
             Ref("scanController", systems.GetComponent<ScanController>());
             Ref("targetRegistry", systems.GetComponent<TargetRegistry>());
+            Ref("rules", EnsureRulesAsset());
 
             BuildScreens(root.transform, Ref);
             var debugText = BuildHud(root.transform, Ref);
@@ -186,6 +188,20 @@ namespace ARHunt.EditorTools
             var mapTitle = Label(Place(Node("Title", map), Top, new Vector2(0, -110), new Vector2(1000, 130)), heading, "THE MAP", TitleSize, 50, UIController.Gold, TextAlignmentOptions.Center);
             mapTitle.raycastTarget = true;
             resetGestures.Add(mapTitle.gameObject.AddComponent<LongPress>());
+
+            // "?" opens the How to play guide.
+            var help = Place(Node("HelpButton", map), TopRight, new Vector2(-40, -112), new Vector2(118, 118));
+            var helpBg = Img(help, roundSprite, new Color(0.13f, 0.085f, 0.05f, 0.95f), true);
+            helpBg.type = Image.Type.Sliced;
+            helpBg.pixelsPerUnitMultiplier = 0.25f;
+            var helpRim = help.gameObject.AddComponent<Outline>();
+            helpRim.effectColor = UIController.Gold;
+            helpRim.effectDistance = new Vector2(3, -3);
+            Label(Stretch(Node("Label", help), 0, 6, 0, 0), heading, "?", 72, 40, UIController.Gold, TextAlignmentOptions.Center);
+            var helpButton = help.gameObject.AddComponent<Button>();
+            helpButton.targetGraphic = helpBg;
+            Tint(helpButton);
+            Ref("mapHelpButton", helpButton);
             Ref("mapTeamLine", Label(Place(Node("TeamLine", map), Top, new Vector2(0, -215), new Vector2(1000, 70)), body, "", CaptionSize + 2, 24, UIController.Cream, TextAlignmentOptions.Center));
             Ref("mapNextStop", Label(Place(Node("NextStop", map), Top, new Vector2(0, -305), new Vector2(980, 110)), body, "", HintSize + 2, 26, UIController.Cream, TextAlignmentOptions.Center));
 
@@ -393,6 +409,8 @@ namespace ARHunt.EditorTools
             BuildDialog(safe, "RiddleDialog", "riddle", Ref);
             BuildDialog(safe, "MasterDialog", "master", Ref);
 
+            BuildRulesDialog(safe, Ref);
+
             // Admin reset confirmation (long-press THE MAP or VICTORY! for 3 s).
             var reset = Stretch(Node("ResetDialog", safe));
             Img(reset, null, new Color(0f, 0f, 0f, 0.7f), true);
@@ -447,6 +465,61 @@ namespace ARHunt.EditorTools
 
             Ref(prefix == "riddle" ? "riddleDialog" : "masterDialog", container.gameObject);
             container.gameObject.SetActive(false);
+        }
+
+        /// <summary>How to play: paged rules for a new team (text in Assets/Data/Rules.asset).</summary>
+        static void BuildRulesDialog(RectTransform parent, System.Action<string, Object> Ref)
+        {
+            var container = Stretch(Node("RulesDialog", parent));
+            Img(container, null, new Color(0f, 0f, 0f, 0.75f), true);
+            var panel = FramedPanel(container, "Panel", new Vector2(1000, 1620));
+
+            Label(Place(Node("Header", panel), Top, new Vector2(0, -95), new Vector2(560, 60)), heading, "HOW TO PLAY", CaptionSize + 4, 24, UIController.Cream, TextAlignmentOptions.Center);
+            Ref("rulesSkip", MakeButton(panel, "SkipButton", "SKIP", TopRight, new Vector2(-60, -60), new Vector2(250, 110), 36));
+            Ref("rulesTitle", Label(Place(Node("Title", panel), Top, new Vector2(0, -190), new Vector2(860, 140)), heading, "The Goal", 64, 40, UIController.Gold, TextAlignmentOptions.Center));
+
+            var scroll = MakeScroll(panel, "Body", out var content, 0f, new RectOffset(10, 10, 10, 10));
+            Stretch(scroll, 90, 430, 90, 350);
+            var text = Label(Node("Text", content), body, "", 46, 46, UIController.Cream, TextAlignmentOptions.Top, autoSize: false);
+            text.lineSpacing = 14;
+            Ref("rulesBody", text);
+            Ref("rulesScroll", scroll.GetComponent<ScrollRect>());
+
+            var dots = Place(Node("Dots", panel), Bottom, new Vector2(0, 300), new Vector2(700, 40));
+            var row = dots.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.spacing = 24;
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.childControlWidth = row.childControlHeight = false;
+            row.childForceExpandWidth = row.childForceExpandHeight = false;
+            var dot = Node("DotTemplate", dots);
+            dot.sizeDelta = new Vector2(30, 30);
+            var dotImg = Img(dot, AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"), UIController.Gold, false);
+            dot.gameObject.SetActive(false);
+            Ref("rulesDots", dots);
+            Ref("rulesDotTemplate", dotImg);
+
+            Ref("rulesBack", MakeButton(panel, "BackButton", "BACK", BottomLeft, new Vector2(60, 85), new Vector2(380, 160), 44));
+            var next = MakeButton(panel, "NextButton", "NEXT", BottomRight, new Vector2(-60, 85), new Vector2(440, 160), 46);
+            Ref("rulesNext", next);
+            Ref("rulesNextLabel", next.GetComponentInChildren<TextMeshProUGUI>(true));
+
+            Ref("rulesDialog", container.gameObject);
+            container.gameObject.SetActive(false);
+        }
+
+        const string RulesAssetPath = "Assets/Data/Rules.asset";
+
+        /// <summary>Creates Assets/Data/Rules.asset with the default pages if it doesn't exist; never overwrites edits.</summary>
+        static RulesContent EnsureRulesAsset()
+        {
+            var rules = AssetDatabase.LoadAssetAtPath<RulesContent>(RulesAssetPath);
+            if (rules != null) return rules;
+            rules = ScriptableObject.CreateInstance<RulesContent>();
+            rules.pages = RulesContent.DefaultPages();
+            AssetDatabase.CreateAsset(rules, RulesAssetPath);
+            AssetDatabase.SaveAssets();
+            Note($"Created {RulesAssetPath} with {rules.pages.Count} default pages.");
+            return rules;
         }
 
         /// <summary>Shown in the riddle dialog after a correct answer: CORRECT!, points, next clue, CONTINUE.</summary>

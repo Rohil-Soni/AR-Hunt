@@ -109,6 +109,7 @@ namespace ARHunt.Core
             {
                 Session = new HuntSession(database, saved);
                 Session.ReconcileWithDatabase();
+                Session.InferRulesSeenForOldSaves();
                 Debug.Log($"[GameState] Resumed team '{saved.teamName}' (score {saved.score}).");
                 SetState(Session.IsComplete ? GameStateId.Victory : GameStateId.Map, force: true);
             }
@@ -231,6 +232,17 @@ namespace ARHunt.Core
                 SetState(Session.IsComplete ? GameStateId.Victory : GameStateId.Map);
             }
             return result;
+        }
+
+        /// <summary>True when this team hasn't been through the "How to play" guide yet.</summary>
+        public bool NeedsRules => Session != null && Session.Progress.HasTeam && !Session.Progress.rulesSeen;
+
+        /// <summary>The team finished the guide (LET'S GO). Saved, so it is not shown again on resume.</summary>
+        public void MarkRulesSeen()
+        {
+            if (Session == null || Session.Progress.rulesSeen) return;
+            Session.Progress.rulesSeen = true;
+            Save();
         }
 
         /// <summary>Admin reset: wipes the save and returns to Login.</summary>

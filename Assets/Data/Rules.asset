@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6014cc54124947c29a3bfa6c4efcec24, type: 3}
+  m_Name: Rules
+  m_EditorClassIdentifier: ARHunt::ARHunt.Data.RulesContent
+  pages:
+  - title: The Goal
+    body: 'Find the hidden signs around campus, solve their riddles and finish every
+      zone as fast as you can.
+
+
+      <b>Highest score wins; time breaks ties.</b>'
+  - title: The Map
+    body: 'Only one zone is open at a time (<b>GO</b>). Walk there, then tap it.
+
+
+      The
+      other zones unlock one by one, and the <b>Final</b> zone comes last.'
+  - title: Scanning
+    body: 'Point the camera at a sign until the line turns green (<b>Target in view</b>),
+      then tap <b>SCAN</b>.
+
+
+      Hold the phone steady, 30 to 60 cm away, in good
+      light.'
+  - title: Riddles
+    body: 'Type your answer and tap <b>SUBMIT</b>. Capital letters and spaces don''t
+      matter.
+
+
+      You can''t leave a riddle until you solve it.'
+  - title: Clues
+    body: 'After a correct answer, point at the same sign again: a clue in AR tells
+      you where the next sign is.
+
+
+      Solve every sign in the zone to unlock
+      its <b>master riddle</b>.'
+  - title: Fair Play
+    body: 'Don''t move, cover or photograph signs for other teams. One phone per
+      team.
+
+
+      Show the <b>Victory</b> screen to the event admin at the end.'

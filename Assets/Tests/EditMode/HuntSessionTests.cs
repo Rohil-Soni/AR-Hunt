@@ -248,5 +248,55 @@ namespace ARHunt.Tests
             var s = NewSession();
             Assert.IsNull(s.CurrentNextClueTarget);
         }
+
+        [Test]
+        public void NewTeamHasNotSeenTheRules()
+        {
+            Assert.IsFalse(NewSession().Progress.rulesSeen);
+        }
+
+        [Test]
+        public void RulesSeenSurvivesSaveAndReload()
+        {
+            var s = NewSession();
+            s.Progress.rulesSeen = true;
+            var loaded = new HuntSession(db, JsonUtility.FromJson<HuntProgress>(JsonUtility.ToJson(s.Progress)));
+            loaded.InferRulesSeenForOldSaves();
+            Assert.IsTrue(loaded.Progress.rulesSeen);
+        }
+
+        [Test]
+        public void AfterResetTheNextTeamSeesTheRulesAgain()
+        {
+            var s = NewSession();
+            s.Progress.rulesSeen = true;
+            var fresh = new HuntSession(db);          // what GameState.ResetProgress creates
+            fresh.StartNew("TechSquad", new System.Random(2));
+            Assert.IsFalse(fresh.Progress.rulesSeen);
+        }
+
+        [Test]
+        public void OldSaveWithProgressCountsAsRulesSeen()
+        {
+            var s = NewSession();
+            var r = s.CurrentZone.riddles[0];
+            s.SubmitTargetAnswer(r, r.acceptedAnswers[0]);
+            var json = JsonUtility.ToJson(s.Progress).Replace(",\"rulesSeen\":false", "");   // a save from before the field existed
+            var loaded = new HuntSession(db, JsonUtility.FromJson<HuntProgress>(json));
+            loaded.InferRulesSeenForOldSaves();
+            Assert.IsTrue(loaded.Progress.rulesSeen);
+
+            var untouched = new HuntSession(db, JsonUtility.FromJson<HuntProgress>(JsonUtility.ToJson(NewSession().Progress)));
+            untouched.InferRulesSeenForOldSaves();
+            Assert.IsFalse(untouched.Progress.rulesSeen);    // no progress yet: show the rules
+        }
+
+        [Test]
+        public void DefaultRulesHaveSixPages()
+        {
+            var pages = RulesContent.DefaultPages();
+            Assert.AreEqual(6, pages.Count);
+            foreach (var p in pages) Assert.IsFalse(string.IsNullOrWhiteSpace(p.title) || string.IsNullOrWhiteSpace(p.body));
+        }
     }
 }

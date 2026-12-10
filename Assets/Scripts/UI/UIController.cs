@@ -105,6 +105,20 @@ namespace ARHunt.UI
         [SerializeField] Button resetConfirm;
         [SerializeField] Button resetCancel;
 
+        [Header("How to play")]
+        [SerializeField] RulesContent rules;
+        [SerializeField] GameObject rulesDialog;
+        [SerializeField] TMP_Text rulesTitle;
+        [SerializeField] TMP_Text rulesBody;
+        [SerializeField] ScrollRect rulesScroll;
+        [SerializeField] RectTransform rulesDots;
+        [SerializeField] Image rulesDotTemplate;
+        [SerializeField] Button rulesBack;
+        [SerializeField] Button rulesNext;
+        [SerializeField] TMP_Text rulesNextLabel;
+        [SerializeField] Button rulesSkip;
+        [SerializeField] Button mapHelpButton;
+
         [Header("Camera permission")]
         [SerializeField] GameObject permissionBanner;
         [SerializeField] Button permissionAllow;
@@ -115,6 +129,9 @@ namespace ARHunt.UI
         float toastHideAt = -1f;
         float lastBackPress = -10f;
         float permissionCheckAt;
+        int rulesPage;
+        bool rulesFromMap;
+        readonly List<Image> rulesDotImages = new List<Image>();
 
         readonly List<ZoneRow> rows = new List<ZoneRow>();
         float timerRefresh;
@@ -150,6 +167,10 @@ namespace ARHunt.UI
             Listen(resetCancel, () => SetActive(resetDialog, false));
             Listen(resetConfirm, OnResetConfirmed);
             Listen(permissionAllow, AndroidSettings.RequestCamera);
+            Listen(rulesBack, () => ShowRulesPage(rulesPage - 1));
+            Listen(rulesNext, OnRulesNext);
+            Listen(rulesSkip, CloseRules);
+            Listen(mapHelpButton, () => OpenRules(true));
             Listen(permissionSettings, AndroidSettings.OpenAppSettings);
             if (screenshots != null) { screenshots.Finished += OnPhotoFinished; screenshots.Captured += OnPhotoCaptured; }
             foreach (var g in resetGestures) if (g != null) g.LongPressed += OpenResetDialog;
@@ -173,7 +194,8 @@ namespace ARHunt.UI
             if (screenshots != null) { screenshots.Finished -= OnPhotoFinished; screenshots.Captured -= OnPhotoCaptured; }
             foreach (var g in resetGestures) if (g != null) g.LongPressed -= OpenResetDialog;
             foreach (var b in new[] { loginButton, scanButton, backButton, riddleSubmit, masterSubmit, riddleBack, masterBack, continueButton,
-                                      hudPhotoButton, victoryPhotoButton, toastShareButton, resetCancel, resetConfirm, permissionAllow, permissionSettings })
+                                      hudPhotoButton, victoryPhotoButton, toastShareButton, resetCancel, resetConfirm, permissionAllow, permissionSettings,
+                                      rulesBack, rulesNext, rulesSkip, mapHelpButton })
                 if (b != null) b.onClick.RemoveAllListeners();
             foreach (var f in new[] { teamInput, riddleInput, masterInput })
                 if (f != null) f.onSubmit.RemoveAllListeners();
@@ -209,6 +231,7 @@ namespace ARHunt.UI
             SetActive(dialogDim, dialog);
             SetActive(riddleDialog, state == GameStateId.Riddle);
             SetActive(masterDialog, state == GameStateId.MasterRiddle);
+            if (state != GameStateId.Map) SetActive(rulesDialog, false);
             SetActive(scanButton, state == GameStateId.Scanning);
             SetActive(backButton, state == GameStateId.Scanning);
             if (trackingText != null) SetActive(trackingText.transform.parent.gameObject, state == GameStateId.Scanning);
@@ -221,6 +244,7 @@ namespace ARHunt.UI
                     break;
                 case GameStateId.Map:
                     RefreshMap();
+                    if (gameState.NeedsRules) OpenRules(false);   // a new team: rules before the hunt
                     break;
                 case GameStateId.Scanning:
                     var zone = gameState.CurrentZone;
@@ -391,6 +415,13 @@ namespace ARHunt.UI
         void OnBackPressed()
         {
             if (resetDialog != null && resetDialog.activeSelf) { SetActive(resetDialog, false); return; }
+            if (rulesDialog != null && rulesDialog.activeSelf)
+            {
+                if (rulesPage > 0) ShowRulesPage(rulesPage - 1);
+                else if (rulesFromMap) CloseRules();
+                else ShowToast("Read the rules, then tap LET'S GO.", false);
+                return;
+            }
             switch (gameState.State)
             {
                 case GameStateId.Riddle:
@@ -437,6 +468,61 @@ namespace ARHunt.UI
         }
 
         void OpenResetDialog() => SetActive(resetDialog, true);
+
+        // ---------- How to play ----------
+
+        int RulesPageCount => rules != null && rules.pages != null ? rules.pages.Count : 0;
+
+        /// <summary>First showing after login (can't skip), or from the Map's "?" button (SKIP allowed).</summary>
+        void OpenRules(bool fromMap)
+        {
+            if (RulesPageCount == 0 || rulesDialog == null) { gameState.MarkRulesSeen(); return; }
+            rulesFromMap = fromMap;
+            SetActive(rulesDialog, true);
+            SetActive(rulesSkip, fromMap);
+            ShowRulesPage(0);
+        }
+
+        void ShowRulesPage(int page)
+        {
+            int count = RulesPageCount;
+            if (count == 0) return;
+            rulesPage = Mathf.Clamp(page, 0, count - 1);
+            var p = rules.pages[rulesPage];
+            SetText(rulesTitle, p.title);
+            SetText(rulesBody, p.body);
+            if (rulesScroll != null) rulesScroll.verticalNormalizedPosition = 1f;
+
+            if (rulesDotTemplate != null && rulesDots != null)
+            {
+                rulesDotTemplate.gameObject.SetActive(false);
+                while (rulesDotImages.Count < count)
+                {
+                    var dot = Instantiate(rulesDotTemplate, rulesDots);
+                    dot.gameObject.SetActive(true);
+                    rulesDotImages.Add(dot);
+                }
+                for (int i = 0; i < rulesDotImages.Count; i++)
+                {
+                    rulesDotImages[i].gameObject.SetActive(i < count);
+                    rulesDotImages[i].color = i == rulesPage ? Gold : new Color(1f, 0.95f, 0.86f, 0.3f);
+                }
+            }
+            if (rulesBack != null) rulesBack.interactable = rulesPage > 0;
+            SetText(rulesNextLabel, rulesPage == count - 1 ? "LET'S GO" : "NEXT");
+        }
+
+        void OnRulesNext()
+        {
+            if (rulesPage >= RulesPageCount - 1) CloseRules();
+            else ShowRulesPage(rulesPage + 1);
+        }
+
+        void CloseRules()
+        {
+            SetActive(rulesDialog, false);
+            gameState.MarkRulesSeen();
+        }
 
         void OnResetConfirmed()
         {

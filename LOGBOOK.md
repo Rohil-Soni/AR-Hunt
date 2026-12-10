@@ -226,3 +226,10 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Deviations from the plan: no logcat reproduction first (no phone on USB); the scene wiring was checked instead (all references set) and the save path hardened directly.
 - Verified by: Edit Mode 35 / 35; Run All Checks unchanged; development APK built (97 MB: user assets are unchanged at 17.4 MB, the difference is in `libil2cpp.so` of the development build); **Rohil, 2026-12-10: the photo is saved to the Gallery on the phone.**
 - Git: issue #25, branch `step/F1-screenshots`, PR #36 (squash-merged; closes #25).
+
+### [F2] "How to play" rules guide for new teams (#37): done
+- What changed: `Data/RulesContent` + `Data/RulesPage`; `Assets/Data/Rules.asset` (6 default pages, editable without code). `HuntProgress.rulesSeen`; `HuntSession.InferRulesSeenForOldSaves` (old saves with progress count as seen); `GameState.NeedsRules` / `MarkRulesSeen`. `UiBuilder`: rules dialog in `Canvas_Dialogs` (title, scrolling text, page dots, BACK / NEXT → LET'S GO, SKIP only from "?") and the "?" button on the Map; `UIController` paging and Android Back; `UiPreview` renders pages 1 and 6.
+- Decisions locked in: shown once per team right after login (Map state, camera off); not skippable the first time; the admin reset makes the next team see it; the text lives only in `Rules.asset`.
+- Deviations from the plan: none.
+- Verified by: Edit Mode 40 / 40 (5 new); Run All Checks unchanged; previews reviewed; development APK built; **Rohil, 2026-12-10: works on the phone.**
+- Git: issue #37, branch `step/F2-rules-guide`, PR #38 (squash-merged; closes #37).
