@@ -233,3 +233,15 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Deviations from the plan: none.
 - Verified by: Edit Mode 40 / 40 (5 new); Run All Checks unchanged; previews reviewed; development APK built; **Rohil, 2026-12-10: works on the phone.**
 - Git: issue #37, branch `step/F2-rules-guide`, PR #38 (squash-merged; closes #37).
+
+### [F3] Device verification of start-up, camera and tracking (#11, #31): done
+- Checks run by Rohil on the phone (2026-12-10), with the build from `main` at `e1c3e2e`. **All six pass:**
+  1. Cold start → Login / Map, no black screen, Vuforia init `NONE` (key from the local file).
+  2. On the Map the camera turns off within a few seconds.
+  3. Entering and leaving a zone 5+ times: the feed returns within about 2 s every time.
+  4. A solved sign's plaque hides when the sign is out of view and reappears with confetti, never floating.
+  5. App killed inside a zone → reopened on the Map with the same team, score and solved targets.
+  6. Camera permission denied → banner; ALLOW and SETTINGS work.
+- What changed: no code change needed.
+- Issues: #11 closed (one camera owner, event-based scanning and button wiring all confirmed on the device). #31's tracking part is confirmed; it stays open only for the real clue texts (content, `docs/HANDOVER.md`).
+- Git: branch `step/F3-device-check`, PR (squash-merged; closes #11).
