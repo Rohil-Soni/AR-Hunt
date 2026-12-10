@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: VuforiaConfiguration
   m_EditorClassIdentifier: Vuforia.Unity.Engine.dll::Vuforia.VuforiaConfiguration
   vuforia:
-    vuforiaLicenseKey: AcMqTHL/////AAABmepzHPnqY0/illtCM8nYZGx84Gh5FubKohcVgrz8mZJp1HgaNYp3cipsdjDxVAHib+lJdC3enHroNjR+1D0nsX+GTqJ4O88plJd++bws+dL8nCeOWQTleQ/BM71tXvfHspJ+FoqnQo/2TLeJi9sRcVZnNWXmqXX+geUZa/rjuzPRu+G36mg46n90v92BgaoYZTkchAdVrDMnXgYUoX0XXNeTGFUbEKbTan6PPqA+H37ChLi4cO3CL2IeukdkUnfw316mRdCywzhcLdYx77FM3TBueeg635NhwZejoXLJrVCOUiCGOk5SAiiOxs75CQnFbY388ztpZbUTIbPY2jEyo57/Wpj9i6OCpsNBofYQtd97
-    ufoLicenseKey: QVZwS1FwTC8vLy8vQUFBQUtQZU9OME1lblV5aW5MNGRUeVQ1eDdzWUtBRHI2WFdORTZ3MmZGL3hLRVhoSXZJNWMrMkZTUnBtN2M2aGZXdXBUcXdCamNuMXdONm5tWnQrSmU0MzJMMUxHak9WQS9JdDVTYkhZcmJabWt0RWVIYzQzbSs1WkNHYzE3Wkx0RHRMY2Z4ZmsrRGVKYkppa3dXQ05ORkN3eGVMWG9nYllVVzdLNGZIcEpXQkxzTVVEMmNUa1ZaMzl6blVrL3F0eGRsVkJyYkVIZ09UOHB3MHV4REhCNWtIMFo2M1hoRFc5VmlnNDJPQnBScVNZT04rQXYyNGgrZmVuRUwyUWN5d3NSZEVmdldlcGRDSVB2TnUrQUYyQlhhem1nblFDSng5eXNmZ3ZWU0hndHdnNzdRVmNwZnVCK1ZmQVUvNEZvc2gyV0JVTzVwRjM1S3R2UW4wblh3M2VDNkR5c01PNjIrOXE5ZzljMGkwdEMrbDl3UUw=
-    delayedInitialization: 0
+    vuforiaLicenseKey: 
+    ufoLicenseKey: 
+    delayedInitialization: 1
     cameraFocusModeSetting: 2
     cameraDeviceModeSetting: -3
     maxSimultaneousImageTargets: 2

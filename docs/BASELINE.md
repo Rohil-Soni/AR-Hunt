@@ -59,4 +59,14 @@ _Rohil: File > Build Profiles > Android > Build (APK), then fill in._
 
 | Build | Type | Size | Date |
 |---|---|---|---|
-| Baseline | APK |  |  |
+| Baseline (pre-rework) | APK | not measured: the pre-rework build can no longer be reproduced (its purchasing package broke Vuforia's Android step) | — |
+
+## Size after (development APKs, IL2CPP ARM64, built with `BuildApk.DevelopmentBatch`)
+
+| Build | Size | What changed |
+|---|---|---|
+| Step A (first working flow) | 86 MB | `com.unity.purchasing` removed |
+| B1–B6b (new UI, Cinzel font, celebration) | 109 MB | uncompressed 2048 px UI art and the font atlas |
+| Final batch (#34) | **78 MB** | ASTC 6x6 textures with size limits, 27 unused packages and modules removed, TMP Examples & Extras deleted, Medium stripping + `link.xml` |
+
+A release (non-development) APK and the AAB come with the keystore (`docs/REMAINING_FIX_PLAN.md`, F8).

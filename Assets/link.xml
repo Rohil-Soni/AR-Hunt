@@ -1,0 +1,7 @@
+<!-- Keeps Vuforia and the game code intact under Medium managed code stripping (Phase 4). -->
+<linker>
+  <assembly fullname="Vuforia.Unity.Engine" preserve="all"/>
+  <assembly fullname="Vuforia.Unity.Wrapper" preserve="all"/>
+  <assembly fullname="VuforiaScripts" preserve="all"/>
+  <assembly fullname="ARHunt" preserve="all"/>
+</linker>

@@ -137,3 +137,6 @@ InitTestScene*.unity*
 # an interrupted build leaves it behind. Never commit it.
 /Assets/VuforiaLicense.cs
 /Assets/VuforiaLicense.cs.meta
+
+# tools/logcat.sh output
+logcat_*.txt

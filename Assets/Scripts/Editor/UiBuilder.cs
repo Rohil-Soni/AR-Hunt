@@ -30,6 +30,7 @@ namespace ARHunt.EditorTools
         const string FrameSpritePath = "Assets/Ui/WhatsApp_Image_2026-10-01_at_2.36.50_AM-removebg-preview.png";
         const string BackgroundSpritePath = "Assets/Ui/WhatsApp Image 2026-09-30 at 4.41.38 PM.jpeg";
         const string CheckSpritePath = "Assets/Ui/check.png";
+        const string CameraSpritePath = "Assets/Ui/camera.png";
         const string HeadingTtfPath = "Assets/Font/Cinzel-Bold.ttf";
         const string HeadingFontPath = "Assets/Font/Cinzel-Bold SDF.asset";
         const string BodyFontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
@@ -49,6 +50,8 @@ namespace ARHunt.EditorTools
         static readonly Color Shade = new Color(0f, 0f, 0f, 0.55f);
 
         static readonly List<string> Log = new List<string>();
+        static readonly List<GameObject> hideForPhotos = new List<GameObject>();
+        static readonly List<LongPress> resetGestures = new List<LongPress>();
         static TMP_FontAsset heading, body;
         static Sprite buttonSprite, inputSprite, frameSprite, backgroundSprite, roundSprite;
 
@@ -96,8 +99,11 @@ namespace ARHunt.EditorTools
                 Object.DestroyImmediate(old);
             }
 
+            hideForPhotos.Clear();
+            resetGestures.Clear();
             var root = new GameObject(RootName);
             var ui = root.AddComponent<UIController>();
+            var shots = root.AddComponent<ScreenshotService>();
             var refs = new SerializedObject(ui);
             void Ref(string field, Object value)
             {
@@ -113,7 +119,18 @@ namespace ARHunt.EditorTools
             BuildScreens(root.transform, Ref);
             var debugText = BuildHud(root.transform, Ref);
             BuildDialogs(root.transform, Ref);
+            Ref("screenshots", shots);
+            var gestures = refs.FindProperty("resetGestures");
+            gestures.arraySize = resetGestures.Count;
+            for (int i = 0; i < resetGestures.Count; i++) gestures.GetArrayElementAtIndex(i).objectReferenceValue = resetGestures[i];
             refs.ApplyModifiedPropertiesWithoutUndo();
+
+            var shotRefs = new SerializedObject(shots);
+            var hide = shotRefs.FindProperty("hideWhileCapturing");
+            hide.arraySize = hideForPhotos.Count;
+            for (int i = 0; i < hideForPhotos.Count; i++) hide.GetArrayElementAtIndex(i).objectReferenceValue = hideForPhotos[i];
+            shotRefs.ApplyModifiedPropertiesWithoutUndo();
+            Note($"Screenshots hide {hideForPhotos.Count} UI objects; {resetGestures.Count} admin reset gestures.");
 
             var overlay = systems.GetComponent<ScanDebugOverlay>();
             if (overlay == null) overlay = systems.AddComponent<ScanDebugOverlay>();
@@ -166,7 +183,9 @@ namespace ARHunt.EditorTools
             // ---- Map ----
             var map = Node("MapScreen", safe);
             Stretch(map);
-            Label(Place(Node("Title", map), Top, new Vector2(0, -110), new Vector2(1000, 130)), heading, "THE MAP", TitleSize, 50, UIController.Gold, TextAlignmentOptions.Center);
+            var mapTitle = Label(Place(Node("Title", map), Top, new Vector2(0, -110), new Vector2(1000, 130)), heading, "THE MAP", TitleSize, 50, UIController.Gold, TextAlignmentOptions.Center);
+            mapTitle.raycastTarget = true;
+            resetGestures.Add(mapTitle.gameObject.AddComponent<LongPress>());
             Ref("mapTeamLine", Label(Place(Node("TeamLine", map), Top, new Vector2(0, -215), new Vector2(1000, 70)), body, "", CaptionSize + 2, 24, UIController.Cream, TextAlignmentOptions.Center));
             Ref("mapNextStop", Label(Place(Node("NextStop", map), Top, new Vector2(0, -305), new Vector2(980, 110)), body, "", HintSize + 2, 26, UIController.Cream, TextAlignmentOptions.Center));
 
@@ -181,9 +200,14 @@ namespace ARHunt.EditorTools
             var victory = Node("VictoryScreen", safe);
             Stretch(victory);
             var vPanel = FramedPanel(victory, "Panel", new Vector2(980, 1300));
-            Label(Place(Node("Title", vPanel), Top, new Vector2(0, -150), new Vector2(880, 200)), heading, "VICTORY!", 110, 70, UIController.Gold, TextAlignmentOptions.Center);
-            Ref("victoryDetails", Label(Place(Node("Details", vPanel), Center, new Vector2(0, 30), new Vector2(800, 560)), body, "", 56, 34, UIController.Cream, TextAlignmentOptions.Center));
-            Label(Place(Node("Footer", vPanel), Bottom, new Vector2(0, 170), new Vector2(800, 150)), body, "Show this screen to the event admin.", HintSize + 2, 26, UIController.Warn, TextAlignmentOptions.Center);
+            var vTitle = Label(Place(Node("Title", vPanel), Top, new Vector2(0, -150), new Vector2(880, 200)), heading, "VICTORY!", 110, 70, UIController.Gold, TextAlignmentOptions.Center);
+            vTitle.raycastTarget = true;
+            resetGestures.Add(vTitle.gameObject.AddComponent<LongPress>());
+            Ref("victoryDetails", Label(Place(Node("Details", vPanel), Center, new Vector2(0, 90), new Vector2(800, 480)), body, "", 56, 34, UIController.Cream, TextAlignmentOptions.Center));
+            Label(Place(Node("Footer", vPanel), Bottom, new Vector2(0, 270), new Vector2(800, 120)), body, "Show this screen to the event admin.", HintSize + 2, 26, UIController.Warn, TextAlignmentOptions.Center);
+            var victoryPhoto = MakeButton(vPanel, "PhotoButton", "SAVE PHOTO", Bottom, new Vector2(0, 85), new Vector2(640, 160), ButtonSize);
+            Ref("victoryPhotoButton", victoryPhoto);
+            hideForPhotos.Add(victoryPhoto.gameObject);
             Ref("victoryScreen", victory.gameObject);
 
             login.gameObject.SetActive(true);
@@ -247,10 +271,26 @@ namespace ARHunt.EditorTools
             Img(top, null, Shade, false);
             Ref("scoreText", Label(Place(Node("Score", top), TopLeft, new Vector2(40, -25), new Vector2(480, 70)), heading, "Score 0", 40, 26, UIController.Cream, TextAlignmentOptions.MidlineLeft));
             Ref("timerText", Label(Place(Node("Timer", top), TopRight, new Vector2(-40, -25), new Vector2(480, 70)), heading, "00:00:00", 40, 26, UIController.Cream, TextAlignmentOptions.MidlineRight));
-            Ref("zoneTitle", Label(Place(Node("ZoneTitle", top), Top, new Vector2(0, -105), new Vector2(1000, 95)), heading, "", 54, 34, UIController.Gold, TextAlignmentOptions.Center));
+            Ref("zoneTitle", Label(Place(Node("ZoneTitle", top), Top, new Vector2(0, -105), new Vector2(760, 95)), heading, "", 54, 34, UIController.Gold, TextAlignmentOptions.Center));
+
+            // Round camera button (screenshot) at the right of the zone title.
+            var photo = Place(Node("PhotoButton", top), TopRight, new Vector2(-30, -92), new Vector2(118, 118));
+            var photoBg = Img(photo, roundSprite, new Color(0.13f, 0.085f, 0.05f, 0.95f), true);
+            photoBg.type = Image.Type.Sliced;
+            photoBg.pixelsPerUnitMultiplier = 0.25f;
+            var photoRim = photo.gameObject.AddComponent<Outline>();
+            photoRim.effectColor = UIController.Gold;
+            photoRim.effectDistance = new Vector2(3, -3);
+            Img(Place(Node("Icon", photo), Center, Vector2.zero, new Vector2(70, 70)), AssetDatabase.LoadAssetAtPath<Sprite>(CameraSpritePath), UIController.Gold, false);
+            var photoButton = photo.gameObject.AddComponent<Button>();
+            photoButton.targetGraphic = photoBg;
+            Tint(photoButton);
+            Ref("hudPhotoButton", photoButton);
+            hideForPhotos.Add(photo.gameObject);
 
             var tracking = Place(Node("TrackingPill", hud), Top, new Vector2(0, -240), new Vector2(940, 92));
             Img(tracking, roundSprite, Shade, false).type = Image.Type.Sliced;
+            hideForPhotos.Add(tracking.gameObject);
             Ref("trackingText", Label(Stretch(Node("Text", tracking), 24, 8, 24, 8), body, "Searching for targets...", HintSize + 2, 26, UIController.Warn, TextAlignmentOptions.Center));
 
             Ref("checklist", BuildChecklist(hud));
@@ -260,6 +300,7 @@ namespace ARHunt.EditorTools
             drt.anchorMin = new Vector2(0, 1);
             drt.anchorMax = new Vector2(1, 1);
             drt.pivot = new Vector2(0.5f, 1);
+            hideForPhotos.Add(debug.gameObject);
             drt.offsetMin = new Vector2(30, -1030);
             drt.offsetMax = new Vector2(-30, -590);
             debug.richText = true;
@@ -268,10 +309,25 @@ namespace ARHunt.EditorTools
 
             var hint = Place(Node("HintPill", hud), Bottom, new Vector2(0, 250), new Vector2(1000, 160));
             Img(hint, roundSprite, Shade, false).type = Image.Type.Sliced;
+            hideForPhotos.Add(hint.gameObject);
             Ref("hintText", Label(Stretch(Node("Text", hint), 28, 12, 28, 12), body, "", HintSize + 2, 24, UIController.Cream, TextAlignmentOptions.Center));
 
-            Ref("backButton", MakeButton(hud, "BackButton", "BACK", BottomLeft, new Vector2(40, 60), new Vector2(380, 150), 44));
-            Ref("scanButton", MakeButton(hud, "ScanButton", "SCAN", BottomRight, new Vector2(-40, 50), new Vector2(600, 175), 58));
+            var back = MakeButton(hud, "BackButton", "BACK", BottomLeft, new Vector2(40, 60), new Vector2(380, 150), 44);
+            var scan = MakeButton(hud, "ScanButton", "SCAN", BottomRight, new Vector2(-40, 50), new Vector2(600, 175), 58);
+            Ref("backButton", back);
+            Ref("scanButton", scan);
+            hideForPhotos.Add(back.gameObject);
+            hideForPhotos.Add(scan.gameObject);
+
+            // Camera permission banner (shown only when Android denies the camera).
+            var banner = Place(Node("PermissionBanner", hud), Center, new Vector2(0, 40), new Vector2(980, 520));
+            Img(banner, roundSprite, Panel, true).type = Image.Type.Sliced;
+            Label(Place(Node("Text", banner), Top, new Vector2(0, -40), new Vector2(880, 230)), body,
+                "<b>Camera access is off.</b>\nAR Hunt needs the camera to find the targets.", 44, 28, UIController.Cream, TextAlignmentOptions.Center);
+            Ref("permissionAllow", MakeButton(banner, "AllowButton", "ALLOW", BottomLeft, new Vector2(40, 50), new Vector2(430, 160), 44));
+            Ref("permissionSettings", MakeButton(banner, "SettingsButton", "SETTINGS", BottomRight, new Vector2(-40, 50), new Vector2(430, 160), 44));
+            Ref("permissionBanner", banner.gameObject);
+            banner.gameObject.SetActive(false);
             Ref("hud", hud.gameObject);
             hud.gameObject.SetActive(false);
             return debug;
@@ -336,6 +392,27 @@ namespace ARHunt.EditorTools
 
             BuildDialog(safe, "RiddleDialog", "riddle", Ref);
             BuildDialog(safe, "MasterDialog", "master", Ref);
+
+            // Admin reset confirmation (long-press THE MAP or VICTORY! for 3 s).
+            var reset = Stretch(Node("ResetDialog", safe));
+            Img(reset, null, new Color(0f, 0f, 0f, 0.7f), true);
+            var rPanel = FramedPanel(reset, "Panel", new Vector2(940, 900));
+            Label(Place(Node("Title", rPanel), Top, new Vector2(0, -120), new Vector2(820, 140)), heading, "RESET THIS PHONE?", 60, 36, UIController.Gold, TextAlignmentOptions.Center);
+            Label(Place(Node("Text", rPanel), Center, new Vector2(0, 40), new Vector2(800, 300)), body,
+                "Deletes this team's progress, score and time so a new team can log in.\n<b>This cannot be undone.</b>", 42, 28, UIController.Cream, TextAlignmentOptions.Center);
+            Ref("resetCancel", MakeButton(rPanel, "CancelButton", "CANCEL", BottomLeft, new Vector2(60, 80), new Vector2(390, 150), 42));
+            Ref("resetConfirm", MakeButton(rPanel, "ResetButton", "RESET", BottomRight, new Vector2(-60, 80), new Vector2(390, 150), 42));
+            Ref("resetDialog", reset.gameObject);
+            reset.gameObject.SetActive(false);
+
+            // Toast (messages and the Share button after a photo).
+            var toast = Place(Node("Toast", safe), Bottom, new Vector2(0, 470), new Vector2(980, 170));
+            Img(toast, roundSprite, new Color(0.06f, 0.04f, 0.02f, 0.92f), true).type = Image.Type.Sliced;
+            Ref("toastText", Label(Stretch(Node("Text", toast), 34, 14, 290, 14), body, "", 36, 24, UIController.Cream, TextAlignmentOptions.MidlineLeft));
+            Ref("toastShareButton", MakeButton(toast, "ShareButton", "SHARE", Right, new Vector2(-24, 0), new Vector2(250, 120), 38));
+            Ref("toast", toast.gameObject);
+            hideForPhotos.Add(toast.gameObject);
+            toast.gameObject.SetActive(false);
         }
 
         static void BuildDialog(RectTransform parent, string name, string prefix, System.Action<string, Object> Ref)
@@ -395,7 +472,7 @@ namespace ARHunt.EditorTools
 
         // ======================= building blocks =======================
 
-        static readonly Vector2 Center = new Vector2(0.5f, 0.5f), Top = new Vector2(0.5f, 1f), Bottom = new Vector2(0.5f, 0f);
+        static readonly Vector2 Center = new Vector2(0.5f, 0.5f), Top = new Vector2(0.5f, 1f), Bottom = new Vector2(0.5f, 0f), Right = new Vector2(1f, 0.5f);
         static readonly Vector2 TopLeft = new Vector2(0f, 1f), TopRight = new Vector2(1f, 1f), BottomLeft = new Vector2(0f, 0f), BottomRight = new Vector2(1f, 0f);
 
         static RectTransform MakeCanvas(string name, Transform parent, int order)
@@ -573,6 +650,7 @@ namespace ARHunt.EditorTools
             SetSprite(FrameSpritePath, Vector4.zero);
             SetSprite(BackgroundSpritePath, Vector4.zero);
             SetSprite(CheckSpritePath, Vector4.zero);
+            SetSprite(CameraSpritePath, Vector4.zero);
         }
 
         static void SetSprite(string path, Vector4 border)

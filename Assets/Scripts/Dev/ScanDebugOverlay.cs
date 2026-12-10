@@ -11,7 +11,7 @@ namespace ARHunt.Dev
     /// Development builds only: a small on-screen block that says whether scanning is really
     /// happening. It shows Vuforia start-up and camera state, how many target events arrived, what is
     /// tracked now, the current zone's riddle targets and the last scan result.
-    /// In release builds the text is hidden and nothing runs.
+    /// A 4-finger tap shows or hides it. In release builds the text is hidden and nothing runs.
     /// </summary>
     public class ScanDebugOverlay : MonoBehaviour
     {
@@ -23,6 +23,8 @@ namespace ARHunt.Dev
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         float refresh;
+        bool shown = true;
+        bool gestureConsumed;
         readonly StringBuilder sb = new StringBuilder(512);
 
         void Awake()
@@ -34,6 +36,17 @@ namespace ARHunt.Dev
 
         void Update()
         {
+            // 4-finger tap toggles the block (development builds only).
+            var touch = UnityEngine.InputSystem.Touchscreen.current;
+            if (touch != null)
+            {
+                int down = 0;
+                foreach (var t in touch.touches) if (t.isInProgress) down++;
+                if (down >= 4 && !gestureConsumed) { gestureConsumed = true; shown = !shown; output.enabled = shown; }
+                else if (down == 0) gestureConsumed = false;
+            }
+            if (!shown) return;
+
             refresh -= Time.unscaledDeltaTime;
             if (refresh > 0f) return;
             refresh = 0.25f;
