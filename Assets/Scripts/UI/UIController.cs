@@ -4,6 +4,7 @@ using ARHunt.Core;
 using ARHunt.Data;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace ARHunt.UI
@@ -85,6 +86,33 @@ namespace ARHunt.UI
         [Header("Victory")]
         [SerializeField] TMP_Text victoryDetails;
 
+        [Header("Photos")]
+        [SerializeField] ScreenshotService screenshots;
+        [SerializeField] Button hudPhotoButton;
+        [SerializeField] Button victoryPhotoButton;
+
+        [Header("Toast")]
+        [SerializeField] GameObject toast;
+        [SerializeField] TMP_Text toastText;
+        [SerializeField] Button toastShareButton;
+
+        [Header("Admin reset (long-press a title 3 s)")]
+        [SerializeField] LongPress[] resetGestures = new LongPress[0];
+        [SerializeField] GameObject resetDialog;
+        [SerializeField] Button resetConfirm;
+        [SerializeField] Button resetCancel;
+
+        [Header("Camera permission")]
+        [SerializeField] GameObject permissionBanner;
+        [SerializeField] Button permissionAllow;
+        [SerializeField] Button permissionSettings;
+
+        const float ToastSeconds = 3.5f;
+        const float BackToExitSeconds = 2f;
+        float toastHideAt = -1f;
+        float lastBackPress = -10f;
+        float permissionCheckAt;
+
         readonly List<ZoneRow> rows = new List<ZoneRow>();
         float timerRefresh;
         bool shownInView;
@@ -113,6 +141,15 @@ namespace ARHunt.UI
             Listen(backButton, () => gameState.BackToMap());
             Listen(riddleSubmit, OnRiddleSubmit);
             Listen(continueButton, () => gameState.CloseRiddle());
+            Listen(hudPhotoButton, () => screenshots?.Capture());
+            Listen(victoryPhotoButton, () => screenshots?.Capture());
+            Listen(toastShareButton, () => screenshots?.ShareLast());
+            Listen(resetCancel, () => SetActive(resetDialog, false));
+            Listen(resetConfirm, OnResetConfirmed);
+            Listen(permissionAllow, AndroidSettings.RequestCamera);
+            Listen(permissionSettings, AndroidSettings.OpenAppSettings);
+            if (screenshots != null) screenshots.Finished += OnPhotoFinished;
+            foreach (var g in resetGestures) if (g != null) g.LongPressed += OpenResetDialog;
             Listen(masterSubmit, OnMasterSubmit);
             Listen(riddleBack, () => SetLine(riddleFeedback, "You can't go back until you solve this riddle.", Warn));
             Listen(masterBack, () => SetLine(masterFeedback, "You can't go back until you solve the master riddle.", Warn));
@@ -130,7 +167,10 @@ namespace ARHunt.UI
                 gameState.ClueRevealed -= RefreshHint;
             }
             if (scanController != null) scanController.Scanned -= OnScanned;
-            foreach (var b in new[] { loginButton, scanButton, backButton, riddleSubmit, masterSubmit, riddleBack, masterBack, continueButton })
+            if (screenshots != null) screenshots.Finished -= OnPhotoFinished;
+            foreach (var g in resetGestures) if (g != null) g.LongPressed -= OpenResetDialog;
+            foreach (var b in new[] { loginButton, scanButton, backButton, riddleSubmit, masterSubmit, riddleBack, masterBack, continueButton,
+                                      hudPhotoButton, victoryPhotoButton, toastShareButton, resetCancel, resetConfirm, permissionAllow, permissionSettings })
                 if (b != null) b.onClick.RemoveAllListeners();
             foreach (var f in new[] { teamInput, riddleInput, masterInput })
                 if (f != null) f.onSubmit.RemoveAllListeners();
@@ -139,6 +179,10 @@ namespace ARHunt.UI
         void Update()
         {
             UpdateTrackingLine();
+            var keyboard = Keyboard.current;                     // Android back button = Escape
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) OnBackPressed();
+            if (toastHideAt > 0f && Time.unscaledTime >= toastHideAt) { toastHideAt = -1f; SetActive(toast, false); }
+            UpdatePermissionBanner();
             timerRefresh -= Time.unscaledDeltaTime;
             if (timerRefresh > 0f || gameState == null) return;
             timerRefresh = 0.5f;
@@ -250,7 +294,7 @@ namespace ARHunt.UI
                 bool solved = session.IsZoneSolved(row.zoneId);
                 bool current = session.IsZoneUnlocked(row.zoneId);
                 if (solved) row.Set(name, "DONE", new Color(0.18f, 0.45f, 0.2f, 0.95f), false, false);
-                else if (current) row.Set(name, "GO", new Color(0.75f, 0.5f, 0.12f, 1f), true, true);
+                else if (current) row.Set(name, $"GO {session.SolvedCountInZone(zone)}/{zone.riddles.Count}", new Color(0.75f, 0.5f, 0.12f, 1f), true, true);
                 else row.Set(name, zone.isFinal ? "LAST" : "LOCKED", new Color(0.25f, 0.2f, 0.15f, 0.9f), false, false);
             }
 
@@ -337,6 +381,56 @@ namespace ARHunt.UI
                     SetLine(riddleFeedback, "This riddle isn't in your current zone.", Warn);
                     break;
             }
+        }
+
+        // ---------- back button, photos, toast, admin reset, camera permission ----------
+
+        void OnBackPressed()
+        {
+            if (resetDialog != null && resetDialog.activeSelf) { SetActive(resetDialog, false); return; }
+            switch (gameState.State)
+            {
+                case GameStateId.Riddle:
+                    if (riddleSuccess != null && riddleSuccess.activeSelf) gameState.CloseRiddle();
+                    else SetLine(riddleFeedback, "You can't go back until you solve this riddle.", Warn);
+                    break;
+                case GameStateId.MasterRiddle:
+                    SetLine(masterFeedback, "You can't go back until you solve the master riddle.", Warn);
+                    break;
+                case GameStateId.Scanning:
+                    gameState.BackToMap();
+                    break;
+                default:
+                    if (Time.unscaledTime - lastBackPress < BackToExitSeconds) Application.Quit();
+                    else { lastBackPress = Time.unscaledTime; ShowToast("Press back again to exit.", false); }
+                    break;
+            }
+        }
+
+        void OnPhotoFinished(bool ok, string message) => ShowToast(message, ok && screenshots != null && screenshots.CanShare);
+
+        void ShowToast(string message, bool share)
+        {
+            SetText(toastText, message);
+            SetActive(toastShareButton, share);
+            SetActive(toast, true);
+            toastHideAt = Time.unscaledTime + (share ? ToastSeconds + 2f : ToastSeconds);
+        }
+
+        void OpenResetDialog() => SetActive(resetDialog, true);
+
+        void OnResetConfirmed()
+        {
+            SetActive(resetDialog, false);
+            gameState.ResetProgress();
+            ShowToast("Progress reset. A new team can log in.", false);
+        }
+
+        void UpdatePermissionBanner()
+        {
+            if (permissionBanner == null || Time.unscaledTime < permissionCheckAt) return;
+            permissionCheckAt = Time.unscaledTime + 1f;
+            SetActive(permissionBanner, gameState != null && gameState.State == GameStateId.Scanning && !AndroidSettings.HasCamera());
         }
 
         /// <summary>Scan screen hint: rescan prompt, then the revealed next clue, else the default instruction.</summary>
