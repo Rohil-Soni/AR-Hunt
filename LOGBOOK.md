@@ -219,3 +219,10 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Open questions / follow-ups: F1 screenshots (reported not working on the earlier build; check on this one), F2 rules guide, F3–F9 per `docs/REMAINING_FIX_PLAN.md`.
 - Verified by: compile with 0 errors; Run All Checks (Check Secrets PASS; only content items left); Edit Mode 33 / 33 (Unity aborted in its GC thread on shutdown after writing the results); development APK 78 MB with the key file packed (build report: `Assets/Resources/VuforiaLicense.local.txt` 0.9 KB); **Rohil, 2026-12-10: the camera works on the phone with the loader.**
 - Git: issue #34, branch `step/final-finish`, PR #35 (squash-merged; closes #34).
+
+### [F1] Fix screenshots (#25): done
+- What changed: `ScreenshotService`: end-of-frame capture with a `ReadPixels` fallback and a black-image warning; PNG written to `temporaryCachePath` first; MediaStore insert into `Pictures/AR-Hunt`, then `android.os.FileUtils.copy` from a `FileInputStream` (no C# → Java byte-array conversion); `AndroidJavaException`s caught, with the short reason in the toast and the full one in logcat; the UI is restored in `finally` (static `HideAll` / `RestoreAll` + 2 Edit Mode tests); white capture flash (`UIController.photoFlash`, built by `UiBuilder`).
+- Decisions locked in: no FileProvider fallback (it would need a manifest entry). On failure the toast says why, and the temp copy stays in the app cache.
+- Deviations from the plan: no logcat reproduction first (no phone on USB); the scene wiring was checked instead (all references set) and the save path hardened directly.
+- Verified by: Edit Mode 35 / 35; Run All Checks unchanged; development APK built (97 MB: user assets are unchanged at 17.4 MB, the difference is in `libil2cpp.so` of the development build); **Rohil, 2026-12-10: the photo is saved to the Gallery on the phone.**
+- Git: issue #25, branch `step/F1-screenshots`, PR #36 (squash-merged; closes #25).
