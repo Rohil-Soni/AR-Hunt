@@ -218,4 +218,4 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - Deviations from the plan: Medium (not High) stripping until the device test of F8. The Quality-level clean-up moved to F8.
 - Open questions / follow-ups: F1 screenshots (reported not working on the earlier build; check on this one), F2 rules guide, F3–F9 per `docs/REMAINING_FIX_PLAN.md`.
 - Verified by: compile with 0 errors; Run All Checks (Check Secrets PASS; only content items left); Edit Mode 33 / 33 (Unity aborted in its GC thread on shutdown after writing the results); development APK 78 MB with the key file packed (build report: `Assets/Resources/VuforiaLicense.local.txt` 0.9 KB); **Rohil, 2026-12-10: the camera works on the phone with the loader.**
-- Git: issue #34, branch `step/final-finish`, PR (squash-merged; closes #34).
+- Git: issue #34, branch `step/final-finish`, PR #35 (squash-merged; closes #34).
