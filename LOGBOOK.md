@@ -245,3 +245,10 @@ Append-only. One entry per completed step. Format is defined in `AR-HUNT-REWORK-
 - What changed: no code change needed.
 - Issues: #11 closed (one camera owner, event-based scanning and button wiring all confirmed on the device). #31's tracking part is confirmed; it stays open only for the real clue texts (content, `docs/HANDOVER.md`).
 - Git: branch `step/F3-device-check`, PR (squash-merged; closes #11).
+
+### [Release] README and GitHub Release v1.0.0: done
+- What changed: `README.md` (what the game is, the direct APK download link, install steps including the Play Protect note, how to play, screenshots, features, developer setup, building, editing the hunt, checks, project layout, docs index); `docs/images/*.jpg` (compressed previews); `BuildApk.Release` / `ReleaseBatch` (**AR-Hunt > Build > Release APK** → `apk/ARHunt.apk`, non-development, no debug block).
+- Release APK: 70 MB (development build: 97 MB), `com.arhunt.campus` 1.0.0 (1), signed with Unity's Android debug certificate (fine for sideloading, not for Google Play), license key file packed.
+- Decisions locked in (Rohil, 2026-12-24): the APK is published publicly as GitHub Release `v1.0.0`; the README links to `releases/latest/download/ARHunt.apk`, so it always serves the newest release whose asset is named `ARHunt.apk`.
+- Note: any distributed APK contains the Vuforia license key; rotating the key (docs/HANDOVER.md) and publishing a new release replaces it.
+- Git: branch `step/readme-release`, PR (squash-merged), release `v1.0.0` on the merge commit.
